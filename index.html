@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Маршрут дня — конструктор добавок</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #111827;
+      --green: #10b981;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    }
+    .wrap { max-width: 480px; margin: 0 auto; padding: 14px 14px 24px; }
+    header { margin-bottom: 12px; }
+    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    h1 { margin: 4px 0 4px; font-size: 22px; line-height: 1.2; }
+    .subtitle { font-size: 13px; color: var(--muted); margin: 0; }
+
+    /* Вкладки целей */
+    .tabs {
+      display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      flex: 0 0 auto; border: 1px solid var(--border); background: var(--card);
+      color: var(--text); padding: 9px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* Блоки времени дня */
+    .block {
+      background: var(--card); border-radius: var(--radius);
+      padding: 14px 14px 10px 16px; margin-bottom: 12px;
+      border-left: 4px solid var(--block-color, #f59e0b);
+      box-shadow: 0 1px 3px rgba(0,0,0,.04);
+    }
+    .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .block-time { font-size: 14px; font-weight: 800; letter-spacing: .02em; }
+    .block-tag { font-size: 12px; color: var(--muted); }
+    .rule { font-size: 12px; color: var(--muted); margin: 8px 0 2px; padding-top: 8px; border-top: 1px dashed var(--border); }
+
+    /* Строка добавки */
+    .slot {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px; margin: 6px 0; border-radius: 12px;
+      background: #f9fafb; border: 1px solid var(--border); cursor: pointer;
+      transition: border-color .15s, background .15s;
+    }
+    .slot.picked { background: #ecfdf5; border-color: #a7f3d0; }
+    .check {
+      width: 22px; height: 22px; flex: 0 0 22px; border-radius: 6px;
+      border: 2px solid #cbd5e1; display: grid; place-items: center;
+      font-size: 13px; font-weight: 800; color: #fff; background: #fff;
+    }
+    .slot.picked .check { background: var(--green); border-color: var(--green); }
+    .slot-info { flex: 1; min-width: 0; }
+    .slot-name { font-size: 14px; font-weight: 700; line-height: 1.25; }
+    .slot-dose { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .slot-picked-item { font-size: 12px; color: #065f46; font-weight: 600; margin-top: 4px; }
+    .slot-action {
+      font-size: 12px; font-weight: 700; color: var(--accent);
+      white-space: nowrap; text-align: right;
+    }
+
+    /* Нижняя фиксированная панель */
+    .bottom-bar {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      background: rgba(255,255,255,.96); backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+      z-index: 20;
+    }
+    .bottom-inner {
+      max-width: 480px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .total-label { font-size: 12px; color: var(--muted); }
+    .total-sum { font-size: 18px; font-weight: 800; }
+    .btn-primary {
+      border: none; border-radius: 12px; padding: 13px 18px;
+      background: var(--accent); color: #fff; font-size: 14px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* Выезжающая шторка (Bottom Sheet) */
+    .backdrop {
+      position: fixed; inset: 0; background: rgba(17,24,39,.45);
+      opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 40;
+    }
+    .backdrop.open { opacity: 1; pointer-events: auto; }
+    .sheet {
+      position: fixed; left: 0; right: 0; bottom: 0; max-width: 480px; margin: 0 auto;
+      background: var(--card); border-radius: 20px 20px 0 0;
+      padding: 12px 16px calc(18px + env(safe-area-inset-bottom));
+      max-height: 82vh; overflow-y: auto;
+      transform: translateY(105%); transition: transform .22s ease-out; z-index: 50;
+    }
+    .sheet.open { transform: translateY(0); }
+    .grabber { width: 40px; height: 4px; background: #d1d5db; border-radius: 99px; margin: 0 auto 12px; }
+    .sheet-title { font-size: 17px; font-weight: 800; margin: 0 0 4px; }
+    .sheet-sub { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+
+    .prod {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px; border: 1.5px solid var(--border); border-radius: 12px;
+      margin-bottom: 8px; cursor: pointer; background: #fff;
+    }
+    .prod.active { border-color: var(--green); background: #ecfdf5; }
+    .prod-title { font-size: 14px; font-weight: 700; }
+    .prod-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .prod-price { font-size: 15px; font-weight: 800; white-space: nowrap; }
+
+    .btn-ghost {
+      width: 100%; border: 1px solid var(--border); background: #fff; color: #b91c1c;
+      padding: 11px; border-radius: 12px; font-size: 13px; font-weight: 700;
+      margin-top: 6px; cursor: pointer;
+    }
+    .summary-item {
+      display: flex; justify-content: space-between; gap: 10px;
+      padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+    .summary-time { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .field {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid var(--border); font-size: 14px; margin-bottom: 8px;
+    }
+    .actions-col { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .btn-secondary {
+      width: 100%; border: 1px solid var(--border); background: #f3f4f6; color: var(--text);
+      padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">Маршрут дня</div>
+      <h1>Собери свой набор</h1>
+      <p class="subtitle">Нажмите на нужные добавки — покажем, что сейчас есть на полке и посчитаем итог</p>
+    </header>
+
+    <div class="tabs" id="tabs"></div>
+    <main id="routeView"></main>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="bottom-inner">
+      <div>
+        <div class="total-label" id="countLabel">Ничего не выбрано</div>
+        <div class="total-sum" id="totalSum">0 ₽</div>
+      </div>
+      <button class="btn-primary" id="checkoutBtn" disabled>Итог и бронь</button>
+    </div>
+  </div>
+
+  <div class="backdrop" id="backdrop"></div>
+  <div class="sheet" id="sheet"></div>
+
+  <script>
+    // Инициализация Telegram Mini App (если открыто внутри Telegram)
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    // Укажите Telegram-логин магазина без @ (для быстрой отправки брони без сервера)
+    const SHOP_TELEGRAM = "Vasilii_45";
+
+    // 1. МАРШРУТЫ (структура карточки)
+    const ROUTES = [
+      {
+        id: "base",
+        title: "База дня",
+        blocks: [
+          {
+            time: "08:00 · УТРО", tag: "с завтраком", color: "#f59e0b",
+            rule: "Кофе лучше через 30–40 мин после витаминов",
+            slots: [
+              { id: "d3", name: "Витамин D3", dose: "2 000 – 4 000 МЕ (с жирами)" },
+              { id: "omega3", name: "Омега-3", dose: "1 000 мг EPA+DHA" },
+              { id: "vitc", name: "Витамин C", dose: "500 мг" }
+            ]
+          },
+          {
+            time: "14:00 · ДЕНЬ", tag: "с обедом", color: "#10b981",
+            rule: "Цинк комфортнее пить после плотной еды",
+            slots: [
+              { id: "zinc", name: "Цинк (хелат / пиколинат)", dose: "15–25 мг" }
+            ]
+          },
+          {
+            time: "23:00 · ВЕЧЕР", tag: "за час до сна", color: "#1d4ed8",
+            rule: "Снимает напряжение дня и улучшает восстановление",
+            slots: [
+              { id: "magnesium", name: "Магний (глицинат)", dose: "300–400 мг" },
+              { id: "glycine", name: "L-глицин", dose: "3 г" }
+            ]
+          }
+        ]
+      },
+      {
+        id: "sleep",
+        title: "Глубокий сон",
+        blocks: [
+          {
+            time: "08:00 · УТРО", tag: "настроить биоритм", color: "#f59e0b",
+            rule: "Яркий свет в первые 30 мин после подъёма",
+            slots: [
+              { id: "d3", name: "Витамин D3", dose: "2 000 – 4 000 МЕ (с едой)" }
+            ]
+          },
+          {
+            time: "14:00 · ДЕНЬ", tag: "не сломать ночь", color: "#10b981",
+            rule: "Последний кофе и энергетик — до 14:00",
+            slots: [
+              { id: "theanine", name: "L-теанин", dose: "200 мг" }
+            ]
+          },
+          {
+            time: "21:00 · ВЕЧЕР", tag: "за 1–2 часа до сна", color: "#f97316",
+            slots: [
+              { id: "magnesium", name: "Магний (глицинат)", dose: "300–400 мг" },
+              { id: "gaba", name: "ГАМК (GABA)", dose: "500–750 мг" }
+            ]
+          },
+          {
+            time: "22:30 · ОТБОЙ", tag: "за 30 мин до сна", color: "#1d4ed8",
+            rule: "Прохлада в комнате и минус экран",
+            slots: [
+              { id: "glycine", name: "L-глицин", dose: "3 г" },
+              { id: "melatonin", name: "Мелатонин", dose: "1–3 мг (точечно)" }
+            ]
+          }
+        ]
+      },
+      {
+        id: "strength",
+        title: "Силовая",
+        blocks: [
+          {
+            time: "ДО ЗАЛА", tag: "за 20–30 мин", color: "#f97316",
+            slots: [
+              { id: "citrulline", name: "Цитруллин малат", dose: "6–8 г (памп и кровоток)" }
+            ]
+          },
+          {
+            time: "ПОСЛЕ ЗАЛА", tag: "закрыть белок и силу", color: "#ef4444",
+            rule: "Креатин пьётся каждый день, даже в дни отдыха",
+            slots: [
+              { id: "protein", name: "Сывороточный протеин", dose: "1 порция (25–30 г белка)" },
+              { id: "creatine", name: "Креатин моногидрат", dose: "5 г ежедневно" }
+            ]
+          },
+          {
+            time: "23:00 · ВЕЧЕР", tag: "восстановление ЦНС", color: "#1d4ed8",
+            slots: [
+              { id: "magnesium", name: "Магний (глицинат)", dose: "400 мг" }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // 2. ТЕСТОВЫЕ ОСТАТКИ (позже заменим автоматической загрузкой из Google Таблицы / МойСклад)
+    const CATALOG = {
+      d3: [
+        { sku: "D3-1", title: "NOW Vitamin D-3 2000 IU", meta: "120 капс. · на 4 месяца", price: 1150, stock: 5 },
+        { sku: "D3-2", title: "Maxler Vitamin D3 + K2", meta: "60 капс. · усиленная связка", price: 1490, stock: 3 }
+      ],
+      omega3: [
+        { sku: "OM-1", title: "NOW Omega-3 1000 mg", meta: "100 капс. · классика", price: 1190, stock: 5 },
+        { sku: "OM-2", title: "Maxler Omega-3 Premium (30 капс.)", meta: "EPA/DHA 400/200 · цитрус", price: 1390, stock: 3 },
+        { sku: "OM-3", title: "Maxler Omega-3 Premium (60 капс.)", meta: "EPA/DHA 400/200 · выгоднее", price: 2190, stock: 3 }
+      ],
+      vitc: [
+        { sku: "VC-1", title: "NOW Vitamin C-500 с шиповником", meta: "250 табл. · огромный запас", price: 1650, stock: 1 },
+        { sku: "VC-2", title: "Maxler Multivitamin шипучки", meta: "20 табл. · вкус лимон", price: 450, stock: 3 }
+      ],
+      zinc: [
+        { sku: "ZN-1", title: "NOW Zinc Picolinate 50 mg", meta: "60 капс. · рабочая форма", price: 1090, stock: 4 }
+      ],
+      magnesium: [
+        { sku: "MG-1", title: "Магний Бисглицинат (90 капс.)", meta: "Хелат · мягкий для ЖКТ", price: 1350, stock: 6 },
+        { sku: "MG-2", title: "NOW Magnesium Glycinate", meta: "180 табл. · большой объём", price: 2590, stock: 2 }
+      ],
+      glycine: [
+        { sku: "GL-1", title: "Atletic Food L-Glycine 1000", meta: "300 г порошок · на 100 порций", price: 650, stock: 3 }
+      ],
+      theanine: [
+        { sku: "TH-1", title: "NOW L-Theanine 200 mg", meta: "60 капс. · спокойный фокус", price: 1890, stock: 2 }
+      ],
+      gaba: [
+        { sku: "GB-1", title: "NOW GABA 500 mg", meta: "100 капс. · с витамином B6", price: 1290, stock: 4 }
+      ],
+      melatonin: [
+        { sku: "ML-1", title: "NOW Melatonin 3 mg", meta: "60 капс. · точечный приём", price: 890, stock: 5 }
+      ],
+      citrulline: [
+        { sku: "CT-1", title: "Maxler Citrulline Malate", meta: "200 г · без вкуса", price: 1590, stock: 3 }
+      ],
+      protein: [
+        { sku: "PR-1", title: "Be First First Whey (420 г)", meta: "Фисташковое мороженое · на пробу", price: 1850, stock: 2 },
+        { sku: "PR-2", title: "Maxler Ultra Whey (900 г)", meta: "Молочный шоколад / Ваниль", price: 5490, stock: 3 },
+        { sku: "PR-3", title: "Ultimate Nutrition Prostar (908 г)", meta: "Банан · классика", price: 5390, stock: 1 }
+      ],
+      creatine: [
+        { sku: "CR-1", title: "Maxler 100% Golden Creatine", meta: "300 г · 60 порций", price: 2150, stock: 5 }
+      ]
+    };
+
+    let currentRouteId = ROUTES[0].id;
+    const selected = {}; // { slotId: { product, slotName, dose, time } }
+
+    const tabsEl = document.getElementById("tabs");
+    const routeEl = document.getElementById("routeView");
+    const sheetEl = document.getElementById("sheet");
+    const backdropEl = document.getElementById("backdrop");
+    const countLabel = document.getElementById("countLabel");
+    const totalSum = document.getElementById("totalSum");
+    const checkoutBtn = document.getElementById("checkoutBtn");
+
+    const fmt = n => n.toLocaleString("ru-RU") + " ₽";
+
+    function renderTabs() {
+      tabsEl.innerHTML = ROUTES.map(r => `
+        <button class="tab ${r.id === currentRouteId ? "active" : ""}" data-id="${r.id}">${r.title}</button>
+      `).join("");
+      tabsEl.querySelectorAll(".tab").forEach(btn => {
+        btn.onclick = () => { currentRouteId = btn.dataset.id; renderTabs(); renderRoute(); };
+      });
+    }
+
+    function renderRoute() {
+      const route = ROUTES.find(r => r.id === currentRouteId);
+      routeEl.innerHTML = route.blocks.map(b => `
+        <section class="block" style="--block-color:${b.color}">
+          <div class="block-head">
+            <div class="block-time">${b.time}</div>
+            <div class="block-tag">${b.tag}</div>
+          </div>
+          ${b.slots.map(s => {
+            const pick = selected[s.id];
+            const avail = (CATALOG[s.id] || []).filter(p => p.stock > 0).length;
+            return `
+              <div class="slot ${pick ? "picked" : ""}" data-slot="${s.id}" data-time="${b.time}">
+                <div class="check">${pick ? "✓" : ""}</div>
+                <div class="slot-info">
+                  <div class="slot-name">${s.name}</div>
+                  <div class="slot-dose">${s.dose}</div>
+                  ${pick ? `<div class="slot-picked-item">${pick.product.title}</div>` : ""}
+                </div>
+                <div class="slot-action">
+                  ${pick ? fmt(pick.product.price) : (avail ? `+ Выбрать (${avail})` : "Нет")}
+                </div>
+              </div>
+            `;
+          }).join("")}
+          ${b.rule ? `<div class="rule">→ ${b.rule}</div>` : ""}
+        </section>
+      `).join("");
+
+      routeEl.querySelectorAll(".slot").forEach(el => {
+        el.onclick = () => openSlotSheet(el.dataset.slot, el.dataset.time);
+      });
+      updateBottomBar();
+    }
+
+    function updateBottomBar() {
+      const items = Object.values(selected);
+      const sum = items.reduce((acc, i) => acc + i.product.price, 0);
+      countLabel.textContent = items.length ? `Выбрано позиций: ${items.length}` : "Выберите нужные добавки";
+      totalSum.textContent = fmt(sum);
+      checkoutBtn.disabled = items.length === 0;
+    }
+
+    function openSheet(html) {
+      sheetEl.innerHTML = `<div class="grabber"></div>${html}`;
+      backdropEl.classList.add("open");
+      sheetEl.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeSheet() {
+      backdropEl.classList.remove("open");
+      sheetEl.classList.remove("open");
+      document.body.style.overflow = "";
+    }
+    backdropEl.onclick = closeSheet;
+
+    function openSlotSheet(slotId, blockTime) {
+      const route = ROUTES.find(r => r.id === currentRouteId);
+      const slot = route.blocks.flatMap(b => b.slots).find(s => s.id === slotId);
+      const products = (CATALOG[slotId] || []).filter(p => p.stock > 0);
+      const current = selected[slotId];
+
+      openSheet(`
+        <h2 class="sheet-title">${slot.name}</h2>
+        <p class="sheet-sub">Ориентир: ${slot.dose}. В наличии сегодня:</p>
+        ${products.length ? products.map(p => `
+          <div class="prod ${current && current.product.sku === p.sku ? "active" : ""}" data-sku="${p.sku}">
+            <div>
+              <div class="prod-title">${p.title}</div>
+              <div class="prod-meta">${p.meta}</div>
+            </div>
+            <div class="prod-price">${fmt(p.price)}</div>
+          </div>
+        `).join("") : `<p class="sheet-sub">Временно закончилось на полке</p>`}
+        ${current ? `<button class="btn-ghost" id="removeBtn">Убрать из маршрута</button>` : ""}
+      `);
+
+      sheetEl.querySelectorAll(".prod").forEach(el => {
+        el.onclick = () => {
+          const product = products.find(p => p.sku === el.dataset.sku);
+          selected[slotId] = { product, slotName: slot.name, dose: slot.dose, time: blockTime };
+          closeSheet();
+          renderRoute();
+        };
+      });
+
+      const rm = document.getElementById("removeBtn");
+      if (rm) rm.onclick = () => { delete selected[slotId]; closeSheet(); renderRoute(); };
+    }
+
+    checkoutBtn.onclick = () => {
+      const items = Object.values(selected);
+      const sum = items.reduce((acc, i) => acc + i.product.price, 0);
+      const tgName = tg?.initDataUnsafe?.user?.first_name || "";
+
+      openSheet(`
+        <h2 class="sheet-title">Ваш маршрут дня</h2>
+        <p class="sheet-sub">Покажите экран на кассе или забронируйте — соберём пакет и угостим кофе</p>
+        <div>
+          ${items.map(i => `
+            <div class="summary-item">
+              <div>
+                <div class="summary-time">${i.time}</div>
+                <strong>${i.product.title}</strong>
+                <div class="prod-meta">${i.dose}</div>
+              </div>
+              <div class="prod-price">${fmt(i.product.price)}</div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="summary-item" style="border-bottom:none;font-size:16px;">
+          <strong>Итого</strong><strong>${fmt(sum)}</strong>
+        </div>
+        <input class="field" id="custName" placeholder="Ваше имя" value="${tgName}" />
+        <input class="field" id="custPhone" type="tel" placeholder="Телефон для брони (необязательно в магазине)" />
+        <div class="actions-col">
+          <button class="btn-primary" id="sendOrderBtn">Забронировать в Telegram</button>
+          <button class="btn-secondary" id="closeSummaryBtn">Я в магазине — показать на кассе</button>
+        </div>
+      `);
+
+      document.getElementById("closeSummaryBtn").onclick = closeSheet;
+      document.getElementById("sendOrderBtn").onclick = () => {
+        const name = document.getElementById("custName").value.trim() || "Клиент";
+        const phone = document.getElementById("custPhone").value.trim();
+        const lines = items.map(i => `• ${i.product.title} — ${fmt(i.product.price)}`).join("\n");
+        const text = `Бронь маршрута дня\nИмя: ${name}${phone ? "\nТел: " + phone : ""}\n\n${lines}\n\nИтого: ${fmt(sum)}`;
+        const url = `https://t.me/${SHOP_TELEGRAM}?text=${encodeURIComponent(text)}`;
+        if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
+        else window.open(url, "_blank");
+      };
+    };
+
+    renderTabs();
+    renderRoute();
+  </script>
+</body>
+</html>
