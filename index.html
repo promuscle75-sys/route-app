@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Конструктор комплексов и каталог спортивного питания</title>
+  <title>Каталог спортивного питания</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -27,19 +27,18 @@
       color: var(--text);
       padding-bottom: calc(104px + env(safe-area-inset-bottom));
     }
-    .wrap { max-width: 500px; margin: 0 auto; padding: 14px 14px 24px; }
+    .wrap { max-width: 500px; margin: 0 auto; padding: 10px 14px 24px; }
 
-    header { margin-bottom: 12px; }
-    .top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
-    .updated { font-size: 11px; color: var(--muted); }
-    h1 { margin: 4px 0 3px; font-size: 21px; line-height: 1.2; }
-    .subtitle { font-size: 12.5px; color: var(--muted); margin: 0; line-height: 1.35; }
+    .top-meta {
+      font-size: 11px; color: var(--muted); text-align: right;
+      margin-bottom: 6px; min-height: 0;
+    }
+    .top-meta:empty { display: none; }
 
     /* Переключатель режимов */
     .mode-switch {
       display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-      background: #e5e7eb; padding: 4px; border-radius: 14px; margin: 12px 0 10px;
+      background: #e5e7eb; padding: 4px; border-radius: 14px; margin: 0 0 10px;
     }
     .mode-btn {
       border: none; background: transparent; color: #374151;
@@ -116,7 +115,17 @@
     .slot-name { font-size: 14px; font-weight: 700; line-height: 1.25; }
     .slot-dose { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .slot-picked-item { font-size: 12px; color: #065f46; font-weight: 600; margin-top: 4px; line-height: 1.3; }
-    .slot-action { font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; text-align: right; }
+
+    /* Фиксированная колонка цены у выбранного слота — название не прыгает при росте суммы */
+    .slot-action {
+      font-size: 12px; font-weight: 700; color: var(--accent);
+      white-space: nowrap; text-align: right; flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .slot.picked .slot-action {
+      flex: 0 0 84px;
+      width: 84px;
+    }
     .slot-action .old-p { display: block; font-size: 11px; color: #9ca3af; text-decoration: line-through; font-weight: 500; }
     .slot-action .new-p { color: var(--green); font-size: 13.5px; font-weight: 800; }
     .slot-empty { color: #9ca3af; font-weight: 600; }
@@ -129,7 +138,7 @@
 
     /* Степпер количества (− 1 +) */
     .qty-stepper {
-      display: inline-flex; align-items: center; gap: 2px;
+      display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0;
       background: #fff; border: 1.5px solid var(--green); border-radius: 10px; padding: 2px;
     }
     .qty-stepper.dark { border-color: var(--accent); }
@@ -140,7 +149,10 @@
     }
     .qty-btn:active { background: #e5e7eb; }
     .qty-btn:disabled { opacity: .35; cursor: not-allowed; }
-    .qty-val { min-width: 28px; text-align: center; font-size: 13.5px; font-weight: 800; color: var(--text); }
+    .qty-val {
+      min-width: 28px; text-align: center; font-size: 13.5px; font-weight: 800;
+      color: var(--text); font-variant-numeric: tabular-nums;
+    }
     .qty-stepper.compact .qty-btn { width: 26px; height: 26px; font-size: 15px; }
     .qty-stepper.compact .qty-val { min-width: 24px; font-size: 12.5px; }
 
@@ -157,7 +169,7 @@
       display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer;
     }
     .prod-img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
-    .prod-noimg { font-size: 11px; color: #9ca3af; text-align: center; line-height: 1.2; }
+    .prod-noimg { font-size: 10.5px; color: #9ca3af; text-align: center; line-height: 1.2; }
     .prod-body { flex: 1; min-width: 0; }
     .prod-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 4px; }
     .badge { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
@@ -184,7 +196,7 @@
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       margin-top: 10px; padding-top: 8px; border-top: 1px solid #f3f4f6;
     }
-    .price-box { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
+    .price-box { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
     .price-main { font-size: 17px; font-weight: 800; color: var(--text); }
     .price-main.combo-price { color: var(--green); }
     .price-old { font-size: 12.5px; color: #9ca3af; text-decoration: line-through; font-weight: 600; }
@@ -207,12 +219,12 @@
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
     .total-label { font-size: 11.5px; color: var(--muted); }
-    .total-save { font-size: 11.5px; color: var(--green); font-weight: 700; }
-    .total-sum { font-size: 19px; font-weight: 800; line-height: 1.15; }
+    .total-save { font-size: 11.5px; color: var(--green); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .total-sum { font-size: 19px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
     .btn-primary {
       border: none; border-radius: 12px; padding: 13px 18px;
       background: var(--accent); color: #fff; font-size: 14px; font-weight: 700;
-      cursor: pointer; white-space: nowrap;
+      cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums;
     }
     .btn-primary:disabled { opacity: .4; cursor: not-allowed; }
 
@@ -269,13 +281,33 @@
     }
     .detail-footer .btn-primary { flex: 1; }
 
-    /* Оформление заказа */
+    /* Корзина / Оформление заказа */
     .summary-item {
       display: flex; flex-direction: column; gap: 8px;
       padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px;
     }
-    .summary-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .summary-top { display: flex; align-items: flex-start; gap: 10px; }
+    .summary-thumb-wrap {
+      width: 52px; height: 52px; flex: 0 0 52px; border-radius: 10px;
+      background: #fff; border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .summary-thumb { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
+    .summary-info { flex: 1; min-width: 0; }
+    .summary-title { line-height: 1.3; }
+    .summary-price {
+      flex: 0 0 86px; width: 86px;
+      text-align: right; white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .summary-price-main { font-weight: 800; font-size: 14.5px; color: var(--text); }
+    .summary-price-main.combo { color: var(--green); }
+    .summary-price-old { font-size: 11px; color: #9ca3af; text-decoration: line-through; }
     .summary-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .summary-total-row {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      font-size: 16px; padding: 12px 0 10px; font-variant-numeric: tabular-nums;
+    }
     .tag-mode {
       display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase;
       padding: 2px 6px; border-radius: 5px; margin-bottom: 3px;
@@ -300,14 +332,7 @@
 </head>
 <body>
   <div class="wrap">
-    <header>
-      <div class="top-row">
-        <div class="eyebrow">Спортивное питание · Актуальный склад</div>
-        <div class="updated" id="updatedAt"></div>
-      </div>
-      <h1>Конструктор комплексов</h1>
-      <p class="subtitle">Соберите комплекс под цель по онлайн-цене или выберите позиции из каталога</p>
-    </header>
+    <div class="top-meta" id="updatedAt"></div>
 
     <div class="mode-switch">
       <button class="mode-btn combo-mode active" id="modeComboBtn">
@@ -1065,7 +1090,7 @@
     }
     document.getElementById("detailBackBtn").onclick = closeProductDetail;
 
-    // ===== НИЖНЯЯ ПАНЕЛЬ И ОФОРМЛЕНИЕ ЗАКАЗА =====
+    // ===== НИЖНЯЯ ПАНЕЛЬ И КОРЗИНА =====
     function updateBottomBar() {
       const items = Object.values(cart);
       const totalQty = items.reduce((acc, it) => acc + it.qty, 0);
@@ -1081,19 +1106,24 @@
       checkoutBtn.disabled = items.length === 0;
     }
 
-    function renderCheckoutSheet() {
+    function renderCheckoutSheet(preserveState) {
       const items = Object.values(cart);
       if (!items.length) { closeSheet(); return; }
+
+      const prevScroll = preserveState ? sheetEl.scrollTop : 0;
+      const nameInput = document.getElementById("custName");
+      const phoneInput = document.getElementById("custPhone");
+      const savedName = (preserveState && nameInput) ? nameInput.value : (tg?.initDataUnsafe?.user?.first_name || "");
+      const savedPhone = (preserveState && phoneInput) ? phoneInput.value : "";
 
       const totalQty = items.reduce((acc, it) => acc + it.qty, 0);
       const total = items.reduce((acc, it) => acc + getItemUnitPrice(it) * it.qty, 0);
       const totalRetail = items.reduce((acc, it) => acc + it.variant.price_sale * it.qty, 0);
       const savings = totalRetail - total;
-      const tgName = tg?.initDataUnsafe?.user?.first_name || "";
 
       openSheet(`
-        <h2 class="sheet-title">Состав заказа</h2>
-        <p class="sheet-sub">Проверьте количество и отправьте заказ на сборку или покажите экран консультанту.</p>
+        <h2 class="sheet-title">Корзина</h2>
+        <p class="sheet-sub">Проверьте позиции и количество, затем отправьте заказ на сборку или покажите экран консультанту.</p>
         <div>
           ${items.map(it => {
             const unitPrice = getItemUnitPrice(it);
@@ -1103,14 +1133,19 @@
             return `
               <div class="summary-item">
                 <div class="summary-top">
-                  <div style="flex:1;min-width:0">
-                    <span class="tag-mode ${it.pricingMode}">${it.pricingMode === "combo" ? "Комплекс · онлайн-цена" : "Каталог · базовая цена"}</span>
-                    <div><strong>${esc(it.card.name)}</strong>${it.variant.flavor ? ` · ${esc(it.variant.flavor)}` : ""}</div>
+                  <div class="summary-thumb-wrap">
+                    ${it.variant.img
+                      ? `<img class="summary-thumb" src="${esc(it.variant.img)}" alt="${esc(it.card.name)}" loading="lazy" onerror="this.outerHTML='<span class=prod-noimg>Нет<br>фото</span>'" />`
+                      : `<span class="prod-noimg">Нет<br>фото</span>`}
+                  </div>
+                  <div class="summary-info">
+                    <span class="tag-mode ${it.pricingMode}">${it.pricingMode === "combo" ? "Комплекс · онлайн" : "Каталог · базовая"}</span>
+                    <div class="summary-title"><strong>${esc(it.card.name)}</strong>${it.variant.flavor ? ` · ${esc(it.variant.flavor)}` : ""}</div>
                     <div style="font-size:11.5px;color:#6b7280;margin-top:2px">${esc(it.label)}</div>
                   </div>
-                  <div style="text-align:right;white-space:nowrap">
-                    <div style="font-weight:800;font-size:14.5px;color:${isComboPriced ? "var(--green)" : "var(--text)"}">${fmt(lineTotal)}</div>
-                    ${isComboPriced ? `<div style="font-size:11px;color:#9ca3af;text-decoration:line-through">${fmt(lineRetail)}</div>` : ""}
+                  <div class="summary-price">
+                    <div class="summary-price-main ${isComboPriced ? "combo" : ""}">${fmt(lineTotal)}</div>
+                    ${isComboPriced ? `<div class="summary-price-old">${fmt(lineRetail)}</div>` : ""}
                   </div>
                 </div>
                 <div class="summary-bottom">
@@ -1121,33 +1156,35 @@
             `;
           }).join("")}
         </div>
-        <div class="summary-top" style="font-size:16px;padding:12px 0 10px">
+        <div class="summary-total-row">
           <div>
             <strong>Итого (${totalQty} шт.)</strong>
             ${savings > 0 ? `<div class="total-save">Экономия в комплексе: −${fmt(savings)}</div>` : ""}
           </div>
-          <strong style="font-size:20px">${fmt(total)}</strong>
+          <strong style="font-size:20px;white-space:nowrap">${fmt(total)}</strong>
         </div>
-        <input class="field" id="custName" placeholder="Ваше имя" value="${esc(tgName)}" />
-        <input class="field" id="custPhone" type="tel" placeholder="Телефон для связи (необязательно)" />
+        <input class="field" id="custName" placeholder="Ваше имя" value="${esc(savedName)}" />
+        <input class="field" id="custPhone" type="tel" placeholder="Телефон для связи (необязательно)" value="${esc(savedPhone)}" />
         <div class="actions-col">
           <button class="btn-primary" id="sendOrderBtn">Отправить заказ в Telegram</button>
           <button class="btn-secondary" id="closeSummaryBtn">Вернуться к подбору</button>
         </div>
       `);
 
+      if (preserveState) sheetEl.scrollTop = prevScroll;
+
       sheetEl.querySelectorAll("[data-qty-dec]").forEach(btn => {
         btn.onclick = () => {
           changeCartQty(btn.dataset.qtyDec, -1);
           renderAll();
-          renderCheckoutSheet();
+          renderCheckoutSheet(true);
         };
       });
       sheetEl.querySelectorAll("[data-qty-inc]").forEach(btn => {
         btn.onclick = () => {
           changeCartQty(btn.dataset.qtyInc, 1);
           renderAll();
-          renderCheckoutSheet();
+          renderCheckoutSheet(true);
         };
       });
 
@@ -1161,14 +1198,14 @@
           const qtyStr = it.qty > 1 ? ` × ${it.qty} шт. (${fmt(u)}/шт.)` : "";
           return `• ${tag} ${it.variant.full_name}${qtyStr} — ${fmt(u * it.qty)}\n  UUID: ${it.variant.uuid}`;
         }).join("\n");
-        const text = `Заказ из конструктора\nИмя: ${name}${phone ? "\nТел: " + phone : ""}\n\n${lines}\n\nИтого (${totalQty} шт.): ${fmt(total)}${savings > 0 ? ` (экономия в комплексе: −${fmt(savings)})` : ""}`;
+        const text = `Новый заказ\nИмя: ${name}${phone ? "\nТел: " + phone : ""}\n\n${lines}\n\nИтого (${totalQty} шт.): ${fmt(total)}${savings > 0 ? ` (экономия в комплексе: −${fmt(savings)})` : ""}`;
         const url = `https://t.me/${SHOP_TELEGRAM}?text=${encodeURIComponent(text)}`;
         if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
         else window.open(url, "_blank");
       };
     }
 
-    checkoutBtn.onclick = renderCheckoutSheet;
+    checkoutBtn.onclick = () => renderCheckoutSheet(false);
 
     async function init() {
       try {
