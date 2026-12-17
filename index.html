@@ -3,17 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Маршрут дня — конструктор добавок</title>
+  <title>Конструктор и каталог — Склад Кубинка</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #f6f7f9;
+      --bg: #f5f6f8;
       --card: #ffffff;
       --text: #111827;
       --muted: #6b7280;
       --border: #e5e7eb;
       --accent: #111827;
-      --green: #10b981;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --green-border: #a7f3d0;
+      --blue: #2563eb;
       --radius: 16px;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -22,76 +25,162 @@
       font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+      padding-bottom: calc(102px + env(safe-area-inset-bottom));
     }
-    .wrap { max-width: 480px; margin: 0 auto; padding: 14px 14px 24px; }
+    .wrap { max-width: 500px; margin: 0 auto; padding: 14px 14px 24px; }
+
     header { margin-bottom: 12px; }
-    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-    h1 { margin: 4px 0 4px; font-size: 22px; line-height: 1.2; }
-    .subtitle { font-size: 13px; color: var(--muted); margin: 0; }
+    .top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+    .updated { font-size: 11px; color: var(--muted); }
+    h1 { margin: 4px 0 2px; font-size: 21px; line-height: 1.2; }
+    .subtitle { font-size: 12.5px; color: var(--muted); margin: 0; }
 
-    /* Вкладки целей */
-    .tabs {
-      display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px;
-      scrollbar-width: none;
+    .mode-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: #e5e7eb; padding: 4px; border-radius: 14px; margin: 12px 0 10px;
     }
-    .tabs::-webkit-scrollbar { display: none; }
-    .tab {
-      flex: 0 0 auto; border: 1px solid var(--border); background: var(--card);
-      color: var(--text); padding: 9px 14px; border-radius: 999px;
-      font-size: 13px; font-weight: 600; cursor: pointer;
+    .mode-btn {
+      border: none; background: transparent; color: #374151;
+      padding: 10px 8px; border-radius: 11px; font-size: 13px; font-weight: 700;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      transition: background .15s, color .15s, box-shadow .15s;
     }
-    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .mode-btn span.sub { font-size: 10.5px; font-weight: 600; opacity: .8; }
+    .mode-btn.active { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.09); }
+    .mode-btn.active.combo-mode span.sub { color: var(--green); opacity: 1; }
 
-    /* Блоки времени дня */
+    .promo-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; font-size: 12.5px; line-height: 1.35;
+    }
+    .promo-banner.green { background: var(--green-soft); border: 1px solid var(--green-border); color: #065f46; }
+    .promo-banner.neutral { background: #fff; border: 1px solid var(--border); color: #374151; cursor: pointer; }
+    .promo-cta { font-weight: 800; color: var(--green); white-space: nowrap; }
+
+    .filter-label {
+      font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase;
+      letter-spacing: .05em; margin: 8px 2px 6px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .filter-reset { color: var(--blue); text-transform: none; letter-spacing: 0; font-weight: 600; cursor: pointer; }
+    .chips-row { display: flex; gap: 7px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
+    .chips-row::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto; border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 8px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .chip.brand-chip.active { background: #1d4ed8; border-color: #1d4ed8; }
+    .chip .cnt { opacity: .65; font-weight: 500; margin-left: 3px; }
+
+    .search-box {
+      width: 100%; padding: 11px 14px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--card);
+      font-size: 14px; margin-bottom: 6px; outline: none;
+    }
+    .search-box:focus { border-color: #9ca3af; }
+
     .block {
       background: var(--card); border-radius: var(--radius);
-      padding: 14px 14px 10px 16px; margin-bottom: 12px;
+      padding: 13px 13px 10px 15px; margin-bottom: 12px;
       border-left: 4px solid var(--block-color, #f59e0b);
       box-shadow: 0 1px 3px rgba(0,0,0,.04);
     }
-    .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-    .block-time { font-size: 14px; font-weight: 800; letter-spacing: .02em; }
+    .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .block-time { font-size: 13.5px; font-weight: 800; letter-spacing: .02em; }
     .block-tag { font-size: 12px; color: var(--muted); }
     .rule { font-size: 12px; color: var(--muted); margin: 8px 0 2px; padding-top: 8px; border-top: 1px dashed var(--border); }
 
-    /* Строка добавки */
     .slot {
       display: flex; align-items: center; gap: 10px;
       padding: 10px; margin: 6px 0; border-radius: 12px;
       background: #f9fafb; border: 1px solid var(--border); cursor: pointer;
-      transition: border-color .15s, background .15s;
     }
-    .slot.picked { background: #ecfdf5; border-color: #a7f3d0; }
+    .slot.picked { background: var(--green-soft); border-color: var(--green-border); }
     .check {
       width: 22px; height: 22px; flex: 0 0 22px; border-radius: 6px;
       border: 2px solid #cbd5e1; display: grid; place-items: center;
       font-size: 13px; font-weight: 800; color: #fff; background: #fff;
     }
     .slot.picked .check { background: var(--green); border-color: var(--green); }
+    .slot-thumb {
+      width: 42px; height: 42px; flex: 0 0 42px; border-radius: 8px;
+      background: #fff; border: 1px solid var(--border); object-fit: contain; padding: 2px;
+    }
     .slot-info { flex: 1; min-width: 0; }
     .slot-name { font-size: 14px; font-weight: 700; line-height: 1.25; }
     .slot-dose { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .slot-picked-item { font-size: 12px; color: #065f46; font-weight: 600; margin-top: 4px; }
-    .slot-action {
-      font-size: 12px; font-weight: 700; color: var(--accent);
-      white-space: nowrap; text-align: right;
-    }
+    .slot-action { font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; text-align: right; }
+    .slot-action .old-p { display: block; font-size: 11px; color: #9ca3af; text-decoration: line-through; font-weight: 500; }
+    .slot-action .new-p { color: var(--green); font-size: 13.5px; font-weight: 800; }
+    .slot-empty { color: #9ca3af; font-weight: 600; }
 
-    /* Нижняя фиксированная панель */
+    .prod-card {
+      padding: 11px; border: 1.5px solid var(--border); border-radius: 15px;
+      margin-bottom: 10px; background: #fff; transition: border-color .15s, background .15s;
+    }
+    .prod-card.active { border-color: var(--green); background: var(--green-soft); }
+    .prod-top { display: flex; align-items: flex-start; gap: 11px; }
+    .prod-img-wrap {
+      width: 70px; height: 70px; flex: 0 0 70px; border-radius: 11px;
+      background: #fff; border: 1px solid #f0f1f3;
+      display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer;
+    }
+    .prod-img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
+    .prod-noimg { font-size: 11px; color: #9ca3af; text-align: center; line-height: 1.2; }
+    .prod-body { flex: 1; min-width: 0; }
+    .prod-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 4px; }
+    .badge { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
+    .badge-brand { background: #eff6ff; color: #1d4ed8; }
+    .badge-group { background: #f3f4f6; color: #4b5563; }
+    .badge-disc { background: #dcfce7; color: #15803d; }
+    .prod-title { font-size: 14px; font-weight: 700; line-height: 1.28; cursor: pointer; }
+    .prod-meta-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-top: 5px; font-size: 11.5px; color: var(--muted); }
+    .stock-pill { background: #f3f4f6; color: #374151; padding: 2px 6px; border-radius: 6px; font-weight: 600; }
+    .more-link { color: var(--blue); font-weight: 600; cursor: pointer; }
+
+    .flavors-wrap {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px;
+      padding-top: 8px; border-top: 1px dashed var(--border);
+    }
+    .flavor-chip {
+      border: 1px solid #d1d5db; background: #fff; color: #374151;
+      padding: 5px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .flavor-chip.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .flavor-chip.in-cart { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
+
+    .prod-bottom {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-top: 10px; padding-top: 8px; border-top: 1px solid #f3f4f6;
+    }
+    .price-box { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
+    .price-main { font-size: 17px; font-weight: 800; color: var(--text); }
+    .price-main.combo-price { color: var(--green); }
+    .price-old { font-size: 12.5px; color: #9ca3af; text-decoration: line-through; font-weight: 600; }
+    .btn-pick {
+      border: 1px solid var(--accent); background: var(--accent); color: #fff;
+      border-radius: 10px; padding: 8px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-pick.picked { background: var(--green); border-color: var(--green); }
+
     .bottom-bar {
       position: fixed; left: 0; right: 0; bottom: 0;
-      background: rgba(255,255,255,.96); backdrop-filter: blur(8px);
+      background: rgba(255,255,255,.97); backdrop-filter: blur(8px);
       border-top: 1px solid var(--border);
-      padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+      padding: 11px 14px calc(11px + env(safe-area-inset-bottom));
       z-index: 20;
     }
     .bottom-inner {
-      max-width: 480px; margin: 0 auto;
+      max-width: 500px; margin: 0 auto;
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .total-label { font-size: 12px; color: var(--muted); }
-    .total-sum { font-size: 18px; font-weight: 800; }
+    .total-label { font-size: 11.5px; color: var(--muted); }
+    .total-save { font-size: 11.5px; color: var(--green); font-weight: 700; }
+    .total-sum { font-size: 19px; font-weight: 800; line-height: 1.15; }
     .btn-primary {
       border: none; border-radius: 12px; padding: 13px 18px;
       background: var(--accent); color: #fff; font-size: 14px; font-weight: 700;
@@ -99,44 +188,73 @@
     }
     .btn-primary:disabled { opacity: .4; cursor: not-allowed; }
 
-    /* Выезжающая шторка (Bottom Sheet) */
     .backdrop {
-      position: fixed; inset: 0; background: rgba(17,24,39,.45);
+      position: fixed; inset: 0; background: rgba(17,24,39,.5);
       opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 40;
     }
     .backdrop.open { opacity: 1; pointer-events: auto; }
     .sheet {
-      position: fixed; left: 0; right: 0; bottom: 0; max-width: 480px; margin: 0 auto;
+      position: fixed; left: 0; right: 0; bottom: 0; max-width: 500px; margin: 0 auto;
       background: var(--card); border-radius: 20px 20px 0 0;
-      padding: 12px 16px calc(18px + env(safe-area-inset-bottom));
-      max-height: 82vh; overflow-y: auto;
+      padding: 12px 14px calc(18px + env(safe-area-inset-bottom));
+      max-height: 86vh; overflow-y: auto;
       transform: translateY(105%); transition: transform .22s ease-out; z-index: 50;
     }
     .sheet.open { transform: translateY(0); }
     .grabber { width: 40px; height: 4px; background: #d1d5db; border-radius: 99px; margin: 0 auto 12px; }
     .sheet-title { font-size: 17px; font-weight: 800; margin: 0 0 4px; }
-    .sheet-sub { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+    .sheet-sub { font-size: 12.5px; color: var(--muted); margin: 0 0 12px; }
 
-    .prod {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 12px; border: 1.5px solid var(--border); border-radius: 12px;
-      margin-bottom: 8px; cursor: pointer; background: #fff;
+    .detail-modal { position: fixed; inset: 0; background: var(--bg); z-index: 70; display: none; flex-direction: column; }
+    .detail-modal.open { display: flex; }
+    .detail-header {
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 12px 14px; display: flex; align-items: center; gap: 10px;
+      max-width: 500px; width: 100%; margin: 0 auto;
     }
-    .prod.active { border-color: var(--green); background: #ecfdf5; }
-    .prod-title { font-size: 14px; font-weight: 700; }
-    .prod-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
-    .prod-price { font-size: 15px; font-weight: 800; white-space: nowrap; }
+    .btn-back {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      border-radius: 10px; padding: 7px 12px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .detail-scroll { flex: 1; overflow-y: auto; padding: 14px; max-width: 500px; width: 100%; margin: 0 auto; }
+    .detail-hero {
+      background: #fff; border-radius: 16px; padding: 14px; border: 1px solid var(--border);
+      display: flex; justify-content: center; align-items: center; min-height: 200px; margin-bottom: 12px;
+    }
+    .detail-hero img { max-width: 100%; max-height: 240px; object-fit: contain; }
+    .detail-card { background: #fff; border-radius: 16px; padding: 14px; border: 1px solid var(--border); margin-bottom: 12px; }
+    .detail-name { font-size: 18px; font-weight: 800; line-height: 1.28; margin: 6px 0 8px; }
+    .desc-body { font-size: 13.5px; line-height: 1.55; color: #1f2937; }
+    .desc-body p { margin: 0 0 10px; }
+    .desc-heading { font-size: 14px; font-weight: 800; color: var(--text); margin: 12px 0 6px; }
+    .nutr-table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 12.5px; }
+    .nutr-table td { padding: 6px 4px; border-bottom: 1px solid #f0f1f3; vertical-align: top; }
+    .nutr-table td:not(:first-child) { text-align: right; white-space: nowrap; font-weight: 600; color: #111827; }
+    .detail-footer {
+      background: var(--card); border-top: 1px solid var(--border);
+      padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+    }
+    .detail-footer-inner { max-width: 500px; margin: 0 auto; display: flex; gap: 8px; }
+    .detail-footer .btn-primary { flex: 1; }
 
+    .summary-item {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+    .tag-mode {
+      display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase;
+      padding: 2px 6px; border-radius: 5px; margin-bottom: 3px;
+    }
+    .tag-mode.combo { background: #dcfce7; color: #15803d; }
+    .tag-mode.catalog { background: #f3f4f6; color: #4b5563; }
+    .btn-del {
+      border: none; background: #fee2e2; color: #b91c1c; width: 26px; height: 26px;
+      border-radius: 7px; font-weight: 800; cursor: pointer; flex: 0 0 26px;
+    }
     .btn-ghost {
       width: 100%; border: 1px solid var(--border); background: #fff; color: #b91c1c;
-      padding: 11px; border-radius: 12px; font-size: 13px; font-weight: 700;
-      margin-top: 6px; cursor: pointer;
+      padding: 11px; border-radius: 12px; font-size: 13px; font-weight: 700; margin-top: 6px; cursor: pointer;
     }
-    .summary-item {
-      display: flex; justify-content: space-between; gap: 10px;
-      padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px;
-    }
-    .summary-time { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
     .field {
       width: 100%; padding: 11px 12px; border-radius: 10px;
       border: 1px solid var(--border); font-size: 14px; margin-bottom: 8px;
@@ -146,18 +264,33 @@
       width: 100%; border: 1px solid var(--border); background: #f3f4f6; color: var(--text);
       padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer;
     }
+    .state-box { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 14px; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <div class="eyebrow">Маршрут дня</div>
-      <h1>Собери свой набор</h1>
-      <p class="subtitle">Нажмите на нужные добавки — покажем, что сейчас есть на полке и посчитаем итог</p>
+      <div class="top-row">
+        <div class="eyebrow">Склад Кубинка · Наличие онлайн</div>
+        <div class="updated" id="updatedAt"></div>
+      </div>
+      <h1>Подбор спортпита</h1>
+      <p class="subtitle">Выбирайте по целям с онлайн-скидкой или по группе и бренду</p>
     </header>
 
-    <div class="tabs" id="tabs"></div>
-    <main id="routeView"></main>
+    <div class="mode-switch">
+      <button class="mode-btn combo-mode active" id="modeComboBtn">
+        <span>Комбо по целям</span>
+        <span class="sub">Онлайн-цена (дешевле)</span>
+      </button>
+      <button class="mode-btn" id="modeCatalogBtn">
+        <span>Каталог</span>
+        <span class="sub">По группе и бренду</span>
+      </button>
+    </div>
+
+    <div id="subNav"></div>
+    <main id="mainView"><div class="state-box">Загружаем актуальное наличие…</div></main>
   </div>
 
   <div class="bottom-bar">
@@ -165,6 +298,7 @@
       <div>
         <div class="total-label" id="countLabel">Ничего не выбрано</div>
         <div class="total-sum" id="totalSum">0 ₽</div>
+        <div class="total-save" id="totalSave"></div>
       </div>
       <button class="btn-primary" id="checkoutBtn" disabled>Итог и бронь</button>
     </div>
@@ -173,39 +307,76 @@
   <div class="backdrop" id="backdrop"></div>
   <div class="sheet" id="sheet"></div>
 
+  <div class="detail-modal" id="detailModal">
+    <div class="detail-header">
+      <button class="btn-back" id="detailBackBtn">← Назад</button>
+      <div style="font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Карточка товара</div>
+    </div>
+    <div class="detail-scroll" id="detailScroll"></div>
+    <div class="detail-footer">
+      <div class="detail-footer-inner" id="detailFooter"></div>
+    </div>
+  </div>
+
   <script>
-    // Инициализация Telegram Mini App (если открыто внутри Telegram)
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
-    // Укажите Telegram-логин магазина без @ (для быстрой отправки брони без сервера)
-    const SHOP_TELEGRAM = "Vasilii_45";
+    // === НАСТРОЙКИ МАГАЗИНА ===
+    const SHOP_TELEGRAM = "YOUR_SHOP_USERNAME"; // Telegram-логин магазина без @
+    const COMBO_MIN_ITEMS = 1;                  // Порог комбо-цены (1 = сразу в Комбо, 2 = от 2 позиций в Комбо)
 
-    // 1. МАРШРУТЫ (структура карточки)
+    // === МАРШРУТЫ ДЛЯ РАЗДЕЛА «КОМБО ПО ЦЕЛЯМ» ===
     const ROUTES = [
+      {
+        id: "workout",
+        title: "Тренировка",
+        blocks: [
+          {
+            time: "ДО / ВО ВРЕМЯ ЗАЛА", tag: "энергия и защита мышц", color: "#f97316",
+            slots: [
+              { id: "bcaa", name: "BCAA / Аминокислоты", dose: "1 порция во время тренировки" },
+              { id: "citrulline", name: "Цитруллин малат", dose: "6–8 г за 20–30 мин" }
+            ]
+          },
+          {
+            time: "ПОСЛЕ ЗАЛА", tag: "сила и восстановление", color: "#ef4444",
+            rule: "Креатин пьётся по 5 г каждый день, даже в дни отдыха",
+            slots: [
+              { id: "creatine", name: "Креатин моногидрат", dose: "5 г ежедневно" },
+              { id: "protein", name: "Протеин", dose: "1 порция (25–30 г белка)" }
+            ]
+          },
+          {
+            time: "УТРО · БАЗА", tag: "суставы, сердце и ресурс", color: "#f59e0b",
+            slots: [
+              { id: "omega3", name: "Омега-3", dose: "1 000–2 000 мг EPA+DHA с едой" }
+            ]
+          }
+        ]
+      },
       {
         id: "base",
         title: "База дня",
         blocks: [
           {
             time: "08:00 · УТРО", tag: "с завтраком", color: "#f59e0b",
-            rule: "Кофе лучше через 30–40 мин после витаминов",
+            rule: "Жирорастворимые витамины пьются с едой, кофе — через 30–40 мин",
             slots: [
-              { id: "d3", name: "Витамин D3", dose: "2 000 – 4 000 МЕ (с жирами)" },
-              { id: "omega3", name: "Омега-3", dose: "1 000 мг EPA+DHA" },
+              { id: "omega3", name: "Омега-3", dose: "1 000–2 000 мг с завтраком" },
+              { id: "d3", name: "Витамин D3", dose: "2 000–4 000 МЕ" },
               { id: "vitc", name: "Витамин C", dose: "500 мг" }
             ]
           },
           {
-            time: "14:00 · ДЕНЬ", tag: "с обедом", color: "#10b981",
-            rule: "Цинк комфортнее пить после плотной еды",
+            time: "14:00 · ДЕНЬ", tag: "тонус и сила", color: "#10b981",
             slots: [
-              { id: "zinc", name: "Цинк (хелат / пиколинат)", dose: "15–25 мг" }
+              { id: "creatine", name: "Креатин (сила + мозг)", dose: "5 г в любое время дня" },
+              { id: "zinc", name: "Цинк", dose: "15–25 мг с обедом" }
             ]
           },
           {
             time: "23:00 · ВЕЧЕР", tag: "за час до сна", color: "#1d4ed8",
-            rule: "Снимает напряжение дня и улучшает восстановление",
             slots: [
               { id: "magnesium", name: "Магний (глицинат)", dose: "300–400 мг" },
               { id: "glycine", name: "L-глицин", dose: "3 г" }
@@ -221,15 +392,14 @@
             time: "08:00 · УТРО", tag: "настроить биоритм", color: "#f59e0b",
             rule: "Яркий свет в первые 30 мин после подъёма",
             slots: [
-              { id: "d3", name: "Витамин D3", dose: "2 000 – 4 000 МЕ (с едой)" }
+              { id: "d3", name: "Витамин D3", dose: "2 000–4 000 МЕ (с едой)" },
+              { id: "omega3", name: "Омега-3", dose: "1 000 мг (с завтраком)" }
             ]
           },
           {
             time: "14:00 · ДЕНЬ", tag: "не сломать ночь", color: "#10b981",
             rule: "Последний кофе и энергетик — до 14:00",
-            slots: [
-              { id: "theanine", name: "L-теанин", dose: "200 мг" }
-            ]
+            slots: [{ id: "theanine", name: "L-теанин", dose: "200 мг" }]
           },
           {
             time: "21:00 · ВЕЧЕР", tag: "за 1–2 часа до сна", color: "#f97316",
@@ -247,148 +417,400 @@
             ]
           }
         ]
-      },
-      {
-        id: "strength",
-        title: "Силовая",
-        blocks: [
-          {
-            time: "ДО ЗАЛА", tag: "за 20–30 мин", color: "#f97316",
-            slots: [
-              { id: "citrulline", name: "Цитруллин малат", dose: "6–8 г (памп и кровоток)" }
-            ]
-          },
-          {
-            time: "ПОСЛЕ ЗАЛА", tag: "закрыть белок и силу", color: "#ef4444",
-            rule: "Креатин пьётся каждый день, даже в дни отдыха",
-            slots: [
-              { id: "protein", name: "Сывороточный протеин", dose: "1 порция (25–30 г белка)" },
-              { id: "creatine", name: "Креатин моногидрат", dose: "5 г ежедневно" }
-            ]
-          },
-          {
-            time: "23:00 · ВЕЧЕР", tag: "восстановление ЦНС", color: "#1d4ed8",
-            slots: [
-              { id: "magnesium", name: "Магний (глицинат)", dose: "400 мг" }
-            ]
-          }
-        ]
       }
     ];
 
-    // 2. ТЕСТОВЫЕ ОСТАТКИ (позже заменим автоматической загрузкой из Google Таблицы / МойСклад)
-    const CATALOG = {
-      d3: [
-        { sku: "D3-1", title: "NOW Vitamin D-3 2000 IU", meta: "120 капс. · на 4 месяца", price: 1150, stock: 5 },
-        { sku: "D3-2", title: "Maxler Vitamin D3 + K2", meta: "60 капс. · усиленная связка", price: 1490, stock: 3 }
-      ],
-      omega3: [
-        { sku: "OM-1", title: "NOW Omega-3 1000 mg", meta: "100 капс. · классика", price: 1190, stock: 5 },
-        { sku: "OM-2", title: "Maxler Omega-3 Premium (30 капс.)", meta: "EPA/DHA 400/200 · цитрус", price: 1390, stock: 3 },
-        { sku: "OM-3", title: "Maxler Omega-3 Premium (60 капс.)", meta: "EPA/DHA 400/200 · выгоднее", price: 2190, stock: 3 }
-      ],
-      vitc: [
-        { sku: "VC-1", title: "NOW Vitamin C-500 с шиповником", meta: "250 табл. · огромный запас", price: 1650, stock: 1 },
-        { sku: "VC-2", title: "Maxler Multivitamin шипучки", meta: "20 табл. · вкус лимон", price: 450, stock: 3 }
-      ],
-      zinc: [
-        { sku: "ZN-1", title: "NOW Zinc Picolinate 50 mg", meta: "60 капс. · рабочая форма", price: 1090, stock: 4 }
-      ],
-      magnesium: [
-        { sku: "MG-1", title: "Магний Бисглицинат (90 капс.)", meta: "Хелат · мягкий для ЖКТ", price: 1350, stock: 6 },
-        { sku: "MG-2", title: "NOW Magnesium Glycinate", meta: "180 табл. · большой объём", price: 2590, stock: 2 }
-      ],
-      glycine: [
-        { sku: "GL-1", title: "Atletic Food L-Glycine 1000", meta: "300 г порошок · на 100 порций", price: 650, stock: 3 }
-      ],
-      theanine: [
-        { sku: "TH-1", title: "NOW L-Theanine 200 mg", meta: "60 капс. · спокойный фокус", price: 1890, stock: 2 }
-      ],
-      gaba: [
-        { sku: "GB-1", title: "NOW GABA 500 mg", meta: "100 капс. · с витамином B6", price: 1290, stock: 4 }
-      ],
-      melatonin: [
-        { sku: "ML-1", title: "NOW Melatonin 3 mg", meta: "60 капс. · точечный приём", price: 890, stock: 5 }
-      ],
-      citrulline: [
-        { sku: "CT-1", title: "Maxler Citrulline Malate", meta: "200 г · без вкуса", price: 1590, stock: 3 }
-      ],
-      protein: [
-        { sku: "PR-1", title: "Be First First Whey (420 г)", meta: "Фисташковое мороженое · на пробу", price: 1850, stock: 2 },
-        { sku: "PR-2", title: "Maxler Ultra Whey (900 г)", meta: "Молочный шоколад / Ваниль", price: 5490, stock: 3 },
-        { sku: "PR-3", title: "Ultimate Nutrition Prostar (908 г)", meta: "Банан · классика", price: 5390, stock: 1 }
-      ],
-      creatine: [
-        { sku: "CR-1", title: "Maxler 100% Golden Creatine", meta: "300 г · 60 порций", price: 2150, stock: 5 }
-      ]
-    };
+    let catalogCards = [];
+    let activeMode = "combo";
+    let activeRouteId = "workout";
+    let filterGroup = "ALL";
+    let filterBrand = "ALL";
+    let searchQuery = "";
+    const activeFlavorIdx = {};
+    const cart = {};
+    let openSlotCtx = null;
 
-    let currentRouteId = ROUTES[0].id;
-    const selected = {}; // { slotId: { product, slotName, dose, time } }
-
-    const tabsEl = document.getElementById("tabs");
-    const routeEl = document.getElementById("routeView");
+    const modeComboBtn = document.getElementById("modeComboBtn");
+    const modeCatalogBtn = document.getElementById("modeCatalogBtn");
+    const subNavEl = document.getElementById("subNav");
+    const mainEl = document.getElementById("mainView");
     const sheetEl = document.getElementById("sheet");
     const backdropEl = document.getElementById("backdrop");
+    const detailModal = document.getElementById("detailModal");
+    const detailScroll = document.getElementById("detailScroll");
+    const detailFooter = document.getElementById("detailFooter");
     const countLabel = document.getElementById("countLabel");
-    const totalSum = document.getElementById("totalSum");
+    const totalSumEl = document.getElementById("totalSum");
+    const totalSaveEl = document.getElementById("totalSave");
     const checkoutBtn = document.getElementById("checkoutBtn");
+    const updatedAtEl = document.getElementById("updatedAt");
 
-    const fmt = n => n.toLocaleString("ru-RU") + " ₽";
+    const fmt = n => Number(n || 0).toLocaleString("ru-RU") + " ₽";
+    const esc = s => String(s || "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-    function renderTabs() {
-      tabsEl.innerHTML = ROUTES.map(r => `
-        <button class="tab ${r.id === currentRouteId ? "active" : ""}" data-id="${r.id}">${r.title}</button>
-      `).join("");
-      tabsEl.querySelectorAll(".tab").forEach(btn => {
-        btn.onclick = () => { currentRouteId = btn.dataset.id; renderTabs(); renderRoute(); };
+    function getActiveVariant(card) {
+      const idx = activeFlavorIdx[card.id] || 0;
+      return card.variants[idx] || card.variants[0];
+    }
+
+    function getDiscountPct(v) {
+      if (!v || !v.price_sale || v.price_online >= v.price_sale) return 0;
+      return Math.round((1 - v.price_online / v.price_sale) * 100);
+    }
+
+    function isComboDiscountActive() {
+      return Object.values(cart).filter(x => x.pricingMode === "combo").length >= COMBO_MIN_ITEMS;
+    }
+
+    function getItemEffectivePrice(item) {
+      return (item.pricingMode === "combo" && isComboDiscountActive())
+        ? item.variant.price_online
+        : item.variant.price_sale;
+    }
+
+    function getComboSlotCartItem(slotId) {
+      return Object.values(cart).find(x => x.pricingMode === "combo" && x.slotId === slotId) || null;
+    }
+
+    function getCardsForSlot(slotId) {
+      return catalogCards.filter(c => Array.isArray(c.slots) && c.slots.includes(slotId));
+    }
+
+    function formatDescriptionHTML(raw) {
+      if (!raw || !raw.trim()) {
+        return `<p style="color:#6b7280">Подробное описание уточняйте в магазине — подскажем состав и дозировку.</p>`;
+      }
+      const lines = raw.split("\n");
+      let html = "";
+      let tableRows = [];
+      const flushTable = () => {
+        if (!tableRows.length) return;
+        html += `<table class="nutr-table"><tbody>${tableRows.join("")}</tbody></table>`;
+        tableRows = [];
+      };
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) { flushTable(); continue; }
+        if (line.includes("\t")) {
+          const cells = line.split("\t").map(c => c.trim()).filter((_, i, a) => !(i === a.length - 1 && a[i] === ""));
+          if (cells.length >= 2) {
+            tableRows.push(`<tr>${cells.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`);
+            continue;
+          }
+        }
+        flushTable();
+        if (/^(состав|рекомендации|витамины|преимущества|способ применения|как принимать|порция)/i.test(trimmed) && trimmed.length < 65) {
+          html += `<div class="desc-heading">${esc(trimmed)}</div>`;
+        } else {
+          html += `<p>${esc(trimmed)}</p>`;
+        }
+      }
+      flushTable();
+      return html;
+    }
+
+    modeComboBtn.onclick = () => { activeMode = "combo"; renderAll(); };
+    modeCatalogBtn.onclick = () => { activeMode = "catalog"; renderAll(); };
+
+    function renderAll() {
+      modeComboBtn.classList.toggle("active", activeMode === "combo");
+      modeCatalogBtn.classList.toggle("active", activeMode === "catalog");
+      if (activeMode === "combo") { renderComboNav(); renderComboMain(); }
+      else { renderCatalogNav(); renderCatalogMain(); }
+      updateBottomBar();
+    }
+
+    function renderComboNav() {
+      subNavEl.innerHTML = `
+        <div class="promo-banner green">
+          <div><strong>Спеццена комбо:</strong> при выборе добавок по целям применяется <strong>онлайн-цена со скидкой</strong>.</div>
+        </div>
+        <div class="chips-row">
+          ${ROUTES.map(r => `
+            <button class="chip ${r.id === activeRouteId ? "active" : ""}" data-route="${r.id}">${esc(r.title)}</button>
+          `).join("")}
+        </div>
+      `;
+      subNavEl.querySelectorAll("[data-route]").forEach(btn => {
+        btn.onclick = () => { activeRouteId = btn.dataset.route; renderComboNav(); renderComboMain(); };
       });
     }
 
-    function renderRoute() {
-      const route = ROUTES.find(r => r.id === currentRouteId);
-      routeEl.innerHTML = route.blocks.map(b => `
+    function renderComboMain() {
+      const route = ROUTES.find(r => r.id === activeRouteId) || ROUTES[0];
+      mainEl.innerHTML = route.blocks.map(b => `
         <section class="block" style="--block-color:${b.color}">
           <div class="block-head">
-            <div class="block-time">${b.time}</div>
-            <div class="block-tag">${b.tag}</div>
+            <div class="block-time">${esc(b.time)}</div>
+            <div class="block-tag">${esc(b.tag)}</div>
           </div>
           ${b.slots.map(s => {
-            const pick = selected[s.id];
-            const avail = (CATALOG[s.id] || []).filter(p => p.stock > 0).length;
+            const pickedItem = getComboSlotCartItem(s.id);
+            const availCards = getCardsForSlot(s.id).length;
+            const v = pickedItem ? pickedItem.variant : null;
             return `
-              <div class="slot ${pick ? "picked" : ""}" data-slot="${s.id}" data-time="${b.time}">
-                <div class="check">${pick ? "✓" : ""}</div>
+              <div class="slot ${pickedItem ? "picked" : ""}" data-slot="${s.id}" data-time="${esc(b.time)}">
+                <div class="check">${pickedItem ? "✓" : ""}</div>
+                ${v && v.img ? `<img class="slot-thumb" src="${esc(v.img)}" alt="" onerror="this.style.display='none'" />` : ""}
                 <div class="slot-info">
-                  <div class="slot-name">${s.name}</div>
-                  <div class="slot-dose">${s.dose}</div>
-                  ${pick ? `<div class="slot-picked-item">${pick.product.title}</div>` : ""}
+                  <div class="slot-name">${esc(s.name)}</div>
+                  <div class="slot-dose">${esc(s.dose)}</div>
+                  ${pickedItem ? `<div class="slot-picked-item">${esc(pickedItem.card.name)}${v.flavor ? " · " + esc(v.flavor) : ""}</div>` : ""}
                 </div>
-                <div class="slot-action">
-                  ${pick ? fmt(pick.product.price) : (avail ? `+ Выбрать (${avail})` : "Нет")}
+                <div class="slot-action ${!pickedItem && !availCards ? "slot-empty" : ""}">
+                  ${pickedItem
+                    ? `<span class="old-p">${fmt(v.price_sale)}</span><span class="new-p">${fmt(v.price_online)}</span>`
+                    : (availCards ? `+ Выбрать (${availCards})` : "Нет в наличии")}
                 </div>
               </div>
             `;
           }).join("")}
-          ${b.rule ? `<div class="rule">→ ${b.rule}</div>` : ""}
+          ${b.rule ? `<div class="rule">→ ${esc(b.rule)}</div>` : ""}
         </section>
       `).join("");
 
-      routeEl.querySelectorAll(".slot").forEach(el => {
+      mainEl.querySelectorAll(".slot").forEach(el => {
         el.onclick = () => openSlotSheet(el.dataset.slot, el.dataset.time);
       });
-      updateBottomBar();
     }
 
-    function updateBottomBar() {
-      const items = Object.values(selected);
-      const sum = items.reduce((acc, i) => acc + i.product.price, 0);
-      countLabel.textContent = items.length ? `Выбрано позиций: ${items.length}` : "Выберите нужные добавки";
-      totalSum.textContent = fmt(sum);
-      checkoutBtn.disabled = items.length === 0;
+    function renderCatalogNav() {
+      const allGroups = [...new Set(catalogCards.map(c => c.group))].sort();
+      const cardsForBrands = filterGroup === "ALL" ? catalogCards : catalogCards.filter(c => c.group === filterGroup);
+      const brandCounts = {};
+      cardsForBrands.forEach(c => { brandCounts[c.brand] = (brandCounts[c.brand] || 0) + 1; });
+      const availBrands = Object.keys(brandCounts).sort();
+
+      if (filterBrand !== "ALL" && !brandCounts[filterBrand]) filterBrand = "ALL";
+
+      const groupCounts = {};
+      catalogCards.forEach(c => { groupCounts[c.group] = (groupCounts[c.group] || 0) + 1; });
+
+      subNavEl.innerHTML = `
+        <div class="promo-banner neutral" id="goComboHint">
+          <div>В каталоге указаны <strong>розничные цены</strong>. В комбо — дешевле!</div>
+          <span class="promo-cta">В комбо →</span>
+        </div>
+        <input class="search-box" id="catalogSearch" type="search" placeholder="Поиск по названию, бренду или вкусу…" value="${esc(searchQuery)}" />
+
+        <div class="filter-label">
+          <span>Группа добавок</span>
+          ${filterGroup !== "ALL" ? `<span class="filter-reset" id="resetGroup">Сбросить</span>` : ""}
+        </div>
+        <div class="chips-row">
+          <button class="chip ${filterGroup === "ALL" ? "active" : ""}" data-group="ALL">Все<span class="cnt">${catalogCards.length}</span></button>
+          ${allGroups.map(g => `
+            <button class="chip ${filterGroup === g ? "active" : ""}" data-group="${esc(g)}">${esc(g)}<span class="cnt">${groupCounts[g]}</span></button>
+          `).join("")}
+        </div>
+
+        <div class="filter-label">
+          <span>Бренд</span>
+          ${filterBrand !== "ALL" ? `<span class="filter-reset" id="resetBrand">Сбросить</span>` : ""}
+        </div>
+        <div class="chips-row">
+          <button class="chip brand-chip ${filterBrand === "ALL" ? "active" : ""}" data-brand="ALL">Все бренды<span class="cnt">${cardsForBrands.length}</span></button>
+          ${availBrands.map(b => `
+            <button class="chip brand-chip ${filterBrand === b ? "active" : ""}" data-brand="${esc(b)}">${esc(b)}<span class="cnt">${brandCounts[b]}</span></button>
+          `).join("")}
+        </div>
+      `;
+
+      document.getElementById("goComboHint").onclick = () => { activeMode = "combo"; renderAll(); };
+      document.getElementById("catalogSearch").oninput = e => { searchQuery = e.target.value; renderCatalogMain(); };
+
+      const rg = document.getElementById("resetGroup");
+      if (rg) rg.onclick = () => { filterGroup = "ALL"; renderCatalogNav(); renderCatalogMain(); };
+      const rb = document.getElementById("resetBrand");
+      if (rb) rb.onclick = () => { filterBrand = "ALL"; renderCatalogNav(); renderCatalogMain(); };
+
+      subNavEl.querySelectorAll("[data-group]").forEach(btn => {
+        btn.onclick = () => { filterGroup = btn.dataset.group; renderCatalogNav(); renderCatalogMain(); };
+      });
+      subNavEl.querySelectorAll("[data-brand]").forEach(btn => {
+        btn.onclick = () => { filterBrand = btn.dataset.brand; renderCatalogNav(); renderCatalogMain(); };
+      });
+    }
+
+    function renderCatalogMain() {
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = catalogCards.filter(c => {
+        if (filterGroup !== "ALL" && c.group !== filterGroup) return false;
+        if (filterBrand !== "ALL" && c.brand !== filterBrand) return false;
+        if (!q) return true;
+        if (c.name.toLowerCase().includes(q) || c.brand.toLowerCase().includes(q) || c.group.toLowerCase().includes(q)) return true;
+        return c.variants.some(v => (v.flavor || "").toLowerCase().includes(q) || v.full_name.toLowerCase().includes(q));
+      });
+
+      if (!filtered.length) {
+        mainEl.innerHTML = `<div class="state-box">По выбранным фильтрам ничего не найдено</div>`;
+        return;
+      }
+
+      mainEl.innerHTML = filtered.map(c => renderCardHTML(c, "catalog", null)).join("");
+      bindCardEvents(mainEl, "catalog", null);
+    }
+
+    function renderCardHTML(card, pricingMode, slotId) {
+      const v = getActiveVariant(card);
+      const isCombo = pricingMode === "combo";
+      const disc = getDiscountPct(v);
+      const inCart = Boolean(cart[v.uuid]);
+      const inThisComboSlot = isCombo && inCart && cart[v.uuid].pricingMode === "combo" && cart[v.uuid].slotId === slotId;
+      const isPicked = isCombo ? inThisComboSlot : inCart;
+
+      return `
+        <div class="prod-card ${isPicked ? "active" : ""}" data-card-id="${esc(card.id)}">
+          <div class="prod-top">
+            <div class="prod-img-wrap" data-open="${esc(card.id)}">
+              ${v.img
+                ? `<img class="prod-img" src="${esc(v.img)}" alt="${esc(card.name)}" loading="lazy" onerror="this.outerHTML='<span class=prod-noimg>Нет<br>фото</span>'" />`
+                : `<span class="prod-noimg">Нет<br>фото</span>`}
+            </div>
+            <div class="prod-body">
+              <div class="prod-badges">
+                <span class="badge badge-brand">${esc(card.brand)}</span>
+                <span class="badge badge-group">${esc(card.group)}</span>
+                ${isCombo && disc > 0 ? `<span class="badge badge-disc">−${disc}%</span>` : ""}
+              </div>
+              <div class="prod-title" data-open="${esc(card.id)}">${esc(card.name)}</div>
+              <div class="prod-meta-row">
+                ${card.variants.length === 1 && v.flavor ? `<span>Вкус: <strong>${esc(v.flavor)}</strong></span>` : ""}
+                <span class="stock-pill">Кубинка: ${v.stock} шт.</span>
+                <span class="more-link" data-open="${esc(card.id)}">Описание →</span>
+              </div>
+            </div>
+          </div>
+
+          ${card.variants.length > 1 ? `
+            <div class="flavors-wrap">
+              ${card.variants.map((vr, idx) => {
+                const isSel = (activeFlavorIdx[card.id] || 0) === idx;
+                const vInCart = Boolean(cart[vr.uuid]);
+                return `
+                  <button class="flavor-chip ${isSel ? "selected" : ""} ${vInCart ? "in-cart" : ""}"
+                    data-flavor-card="${esc(card.id)}" data-flavor-idx="${idx}">
+                    ${esc(vr.flavor || "Без вкуса")}${vInCart ? " ✓" : ""}
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          ` : ""}
+
+          <div class="prod-bottom">
+            <div class="price-box">
+              ${isCombo
+                ? `<span class="price-main combo-price">${fmt(v.price_online)}</span>
+                   ${v.price_sale > v.price_online ? `<span class="price-old">${fmt(v.price_sale)}</span>` : ""}`
+                : `<span class="price-main">${fmt(v.price_sale)}</span>`}
+            </div>
+            <button class="btn-pick ${isPicked ? "picked" : ""}" data-pick="${esc(card.id)}">
+              ${isPicked ? "✓ Выбрано" : (isCombo ? "В комбо" : "В корзину")}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindCardEvents(container, pricingMode, slotCtx) {
+      container.querySelectorAll("[data-flavor-card]").forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          activeFlavorIdx[btn.dataset.flavorCard] = Number(btn.dataset.flavorIdx);
+          if (slotCtx) renderSlotSheetContent();
+          else renderCatalogMain();
+        };
+      });
+
+      container.querySelectorAll("[data-open]").forEach(el => {
+        el.onclick = () => {
+          const card = catalogCards.find(c => c.id === el.dataset.open);
+          if (card) openProductDetail(card, pricingMode, slotCtx);
+        };
+      });
+
+      container.querySelectorAll("[data-pick]").forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          const card = catalogCards.find(c => c.id === btn.dataset.pick);
+          if (card) togglePickCard(card, pricingMode, slotCtx);
+        };
+      });
+    }
+
+    function togglePickCard(card, pricingMode, slotCtx) {
+      const v = getActiveVariant(card);
+      if (pricingMode === "combo" && slotCtx) {
+        const currentInSlot = getComboSlotCartItem(slotCtx.slotId);
+        if (currentInSlot && currentInSlot.variant.uuid === v.uuid) {
+          delete cart[v.uuid];
+        } else {
+          if (currentInSlot) delete cart[currentInSlot.variant.uuid];
+          cart[v.uuid] = {
+            card, variant: v, pricingMode: "combo",
+            slotId: slotCtx.slotId, label: `${slotCtx.blockTime} · ${slotCtx.slotName}`
+          };
+        }
+        closeSheet();
+        renderComboMain();
+        updateBottomBar();
+      } else {
+        if (cart[v.uuid]) delete cart[v.uuid];
+        else cart[v.uuid] = { card, variant: v, pricingMode: "catalog", slotId: null, label: `${card.group} · ${card.brand}` };
+        renderCatalogMain();
+        updateBottomBar();
+      }
+    }
+
+    function openSlotSheet(slotId, blockTime) {
+      const route = ROUTES.find(r => r.id === activeRouteId) || ROUTES[0];
+      const slot = route.blocks.flatMap(b => b.slots).find(s => s.id === slotId);
+      if (!slot) return;
+      openSlotCtx = { slotId, blockTime, slotName: slot.name, dose: slot.dose };
+
+      const cur = getComboSlotCartItem(slotId);
+      if (cur) {
+        const idx = cur.card.variants.findIndex(v => v.uuid === cur.variant.uuid);
+        if (idx >= 0) activeFlavorIdx[cur.card.id] = idx;
+      }
+
+      renderSlotSheetContent();
+      backdropEl.classList.add("open");
+      sheetEl.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function renderSlotSheetContent() {
+      if (!openSlotCtx) return;
+      const cards = getCardsForSlot(openSlotCtx.slotId);
+      const current = getComboSlotCartItem(openSlotCtx.slotId);
+
+      sheetEl.innerHTML = `
+        <div class="grabber"></div>
+        <h2 class="sheet-title">${esc(openSlotCtx.slotName)}</h2>
+        <p class="sheet-sub">Ориентир: ${esc(openSlotCtx.dose)}. Действует <strong>онлайн-цена комбо</strong>.</p>
+        ${cards.length
+          ? cards.map(c => renderCardHTML(c, "combo", openSlotCtx.slotId)).join("")
+          : `<p class="sheet-sub">В текущей выгрузке склада Кубинка пока нет товаров для этого слота.</p>`}
+        ${current ? `<button class="btn-ghost" id="removeSlotBtn">Убрать из маршрута</button>` : ""}
+      `;
+
+      bindCardEvents(sheetEl, "combo", openSlotCtx);
+      const rm = document.getElementById("removeSlotBtn");
+      if (rm) {
+        rm.onclick = () => {
+          delete cart[current.variant.uuid];
+          closeSheet();
+          renderComboMain();
+          updateBottomBar();
+        };
+      }
     }
 
     function openSheet(html) {
+      openSlotCtx = null;
       sheetEl.innerHTML = `<div class="grabber"></div>${html}`;
       backdropEl.classList.add("open");
       sheetEl.classList.add("open");
@@ -396,70 +818,154 @@
     }
 
     function closeSheet() {
+      openSlotCtx = null;
       backdropEl.classList.remove("open");
       sheetEl.classList.remove("open");
       document.body.style.overflow = "";
     }
     backdropEl.onclick = closeSheet;
 
-    function openSlotSheet(slotId, blockTime) {
-      const route = ROUTES.find(r => r.id === currentRouteId);
-      const slot = route.blocks.flatMap(b => b.slots).find(s => s.id === slotId);
-      const products = (CATALOG[slotId] || []).filter(p => p.stock > 0);
-      const current = selected[slotId];
+    function openProductDetail(card, pricingMode, slotCtx) {
+      const renderDetail = () => {
+        const v = getActiveVariant(card);
+        const isCombo = pricingMode === "combo";
+        const disc = getDiscountPct(v);
+        const inCart = Boolean(cart[v.uuid]);
+        const isPicked = isCombo && slotCtx
+          ? (inCart && cart[v.uuid].pricingMode === "combo" && cart[v.uuid].slotId === slotCtx.slotId)
+          : inCart;
+        const activePrice = isCombo ? v.price_online : v.price_sale;
 
-      openSheet(`
-        <h2 class="sheet-title">${slot.name}</h2>
-        <p class="sheet-sub">Ориентир: ${slot.dose}. В наличии сегодня:</p>
-        ${products.length ? products.map(p => `
-          <div class="prod ${current && current.product.sku === p.sku ? "active" : ""}" data-sku="${p.sku}">
-            <div>
-              <div class="prod-title">${p.title}</div>
-              <div class="prod-meta">${p.meta}</div>
-            </div>
-            <div class="prod-price">${fmt(p.price)}</div>
+        detailScroll.innerHTML = `
+          <div class="detail-hero">
+            ${v.img
+              ? `<img src="${esc(v.img)}" alt="${esc(v.full_name)}" onerror="this.outerHTML='<span class=prod-noimg>Фото недоступно</span>'" />`
+              : `<span class="prod-noimg">Нет фото</span>`}
           </div>
-        `).join("") : `<p class="sheet-sub">Временно закончилось на полке</p>`}
-        ${current ? `<button class="btn-ghost" id="removeBtn">Убрать из маршрута</button>` : ""}
-      `);
 
-      sheetEl.querySelectorAll(".prod").forEach(el => {
-        el.onclick = () => {
-          const product = products.find(p => p.sku === el.dataset.sku);
-          selected[slotId] = { product, slotName: slot.name, dose: slot.dose, time: blockTime };
-          closeSheet();
-          renderRoute();
+          <div class="detail-card">
+            <div class="prod-badges">
+              <span class="badge badge-brand">${esc(card.brand)}</span>
+              <span class="badge badge-group">${esc(card.group)}</span>
+              ${isCombo && disc > 0 ? `<span class="badge badge-disc">Комбо −${disc}%</span>` : ""}
+            </div>
+            <div class="detail-name">${esc(card.name)}</div>
+            <div class="prod-meta-row" style="margin-bottom:10px">
+              <span class="stock-pill">Склад Кубинка: ${v.stock} шт.</span>
+              ${v.code ? `<span>Код: ${esc(v.code)}</span>` : ""}
+            </div>
+
+            ${card.variants.length > 1 ? `
+              <div class="filter-label" style="margin-top:4px"><span>Выберите вкус</span></div>
+              <div class="flavors-wrap" style="border-top:none;padding-top:0;margin-top:4px">
+                ${card.variants.map((vr, idx) => `
+                  <button class="flavor-chip ${(activeFlavorIdx[card.id] || 0) === idx ? "selected" : ""} ${cart[vr.uuid] ? "in-cart" : ""}"
+                    data-det-fl="${idx}">
+                    ${esc(vr.flavor || "Без вкуса")}
+                  </button>
+                `).join("")}
+              </div>
+            ` : (v.flavor ? `<div style="font-size:13px;margin-bottom:8px">Вкус: <strong>${esc(v.flavor)}</strong></div>` : "")}
+
+            <div class="price-box" style="margin-top:12px">
+              ${isCombo
+                ? `<span class="price-main combo-price" style="font-size:22px">${fmt(v.price_online)}</span>
+                   ${v.price_sale > v.price_online ? `<span class="price-old" style="font-size:15px">${fmt(v.price_sale)}</span>` : ""}`
+                : `<span class="price-main" style="font-size:22px">${fmt(v.price_sale)}</span>`}
+            </div>
+          </div>
+
+          <div class="detail-card">
+            <div class="desc-heading" style="margin-top:0">Описание и состав</div>
+            <div class="desc-body">${formatDescriptionHTML(v.description)}</div>
+          </div>
+        `;
+
+        detailFooter.innerHTML = `
+          <button class="btn-primary" id="detailPickBtn" style="${isPicked ? "background:#dc2626" : ""}">
+            ${isPicked ? "Убрать из набора" : `${isCombo ? "Выбрать в комбо" : "Добавить в корзину"} · ${fmt(activePrice)}`}
+          </button>
+        `;
+
+        detailScroll.querySelectorAll("[data-det-fl]").forEach(btn => {
+          btn.onclick = () => {
+            activeFlavorIdx[card.id] = Number(btn.dataset.detFl);
+            renderDetail();
+            if (slotCtx) renderSlotSheetContent();
+            else if (activeMode === "catalog") renderCatalogMain();
+          };
+        });
+
+        document.getElementById("detailPickBtn").onclick = () => {
+          togglePickCard(card, pricingMode, slotCtx);
+          closeProductDetail();
         };
-      });
+      };
 
-      const rm = document.getElementById("removeBtn");
-      if (rm) rm.onclick = () => { delete selected[slotId]; closeSheet(); renderRoute(); };
+      renderDetail();
+      detailScroll.scrollTop = 0;
+      detailModal.classList.add("open");
+      document.body.style.overflow = "hidden";
     }
 
-    checkoutBtn.onclick = () => {
-      const items = Object.values(selected);
-      const sum = items.reduce((acc, i) => acc + i.product.price, 0);
+    function closeProductDetail() {
+      detailModal.classList.remove("open");
+      if (!sheetEl.classList.contains("open")) document.body.style.overflow = "";
+    }
+    document.getElementById("detailBackBtn").onclick = closeProductDetail;
+
+    function updateBottomBar() {
+      const items = Object.values(cart);
+      const total = items.reduce((acc, it) => acc + getItemEffectivePrice(it), 0);
+      const totalRetail = items.reduce((acc, it) => acc + it.variant.price_sale, 0);
+      const savings = totalRetail - total;
+
+      countLabel.textContent = items.length ? `Выбрано позиций: ${items.length}` : "Выберите нужные добавки";
+      totalSumEl.textContent = fmt(total);
+      totalSaveEl.textContent = savings > 0 ? `Выгода по комбо: −${fmt(savings)}` : "";
+      checkoutBtn.disabled = items.length === 0;
+    }
+
+    function renderCheckoutSheet() {
+      const items = Object.values(cart);
+      if (!items.length) { closeSheet(); return; }
+
+      const total = items.reduce((acc, it) => acc + getItemEffectivePrice(it), 0);
+      const totalRetail = items.reduce((acc, it) => acc + it.variant.price_sale, 0);
+      const savings = totalRetail - total;
       const tgName = tg?.initDataUnsafe?.user?.first_name || "";
 
       openSheet(`
-        <h2 class="sheet-title">Ваш маршрут дня</h2>
-        <p class="sheet-sub">Покажите экран на кассе или забронируйте — соберём пакет и угостим кофе</p>
+        <h2 class="sheet-title">Ваш заказ (Склад Кубинка)</h2>
+        <p class="sheet-sub">Покажите экран на кассе или отправьте бронь — отложим и угостим кофе</p>
         <div>
-          ${items.map(i => `
-            <div class="summary-item">
-              <div>
-                <div class="summary-time">${i.time}</div>
-                <strong>${i.product.title}</strong>
-                <div class="prod-meta">${i.dose}</div>
+          ${items.map(it => {
+            const effPrice = getItemEffectivePrice(it);
+            const isComboPriced = it.pricingMode === "combo" && effPrice < it.variant.price_sale;
+            return `
+              <div class="summary-item">
+                <div style="flex:1;min-width:0">
+                  <span class="tag-mode ${it.pricingMode}">${it.pricingMode === "combo" ? "Комбо · онлайн-цена" : "Каталог · розница"}</span>
+                  <div><strong>${esc(it.card.name)}</strong>${it.variant.flavor ? ` · ${esc(it.variant.flavor)}` : ""}</div>
+                  <div style="font-size:11.5px;color:#6b7280;margin-top:2px">${esc(it.label)}</div>
+                </div>
+                <div style="text-align:right;white-space:nowrap">
+                  <div style="font-weight:800;font-size:14px;color:${isComboPriced ? "var(--green)" : "var(--text)"}">${fmt(effPrice)}</div>
+                  ${isComboPriced ? `<div style="font-size:11px;color:#9ca3af;text-decoration:line-through">${fmt(it.variant.price_sale)}</div>` : ""}
+                </div>
+                <button class="btn-del" data-del-uuid="${esc(it.variant.uuid)}" title="Удалить">×</button>
               </div>
-              <div class="prod-price">${fmt(i.product.price)}</div>
-            </div>
-          `).join("")}
+            `;
+          }).join("")}
         </div>
-        <div class="summary-item" style="border-bottom:none;font-size:16px;">
-          <strong>Итого</strong><strong>${fmt(sum)}</strong>
+        <div class="summary-item" style="border-bottom:none;font-size:16px;padding-top:12px">
+          <div>
+            <strong>Итого к оплате</strong>
+            ${savings > 0 ? `<div class="total-save">Экономия по комбо: −${fmt(savings)}</div>` : ""}
+          </div>
+          <strong style="font-size:19px">${fmt(total)}</strong>
         </div>
-        <input class="field" id="custName" placeholder="Ваше имя" value="${tgName}" />
+        <input class="field" id="custName" placeholder="Ваше имя" value="${esc(tgName)}" />
         <input class="field" id="custPhone" type="tel" placeholder="Телефон для брони (необязательно в магазине)" />
         <div class="actions-col">
           <button class="btn-primary" id="sendOrderBtn">Забронировать в Telegram</button>
@@ -467,20 +973,55 @@
         </div>
       `);
 
+      sheetEl.querySelectorAll("[data-del-uuid]").forEach(btn => {
+        btn.onclick = () => {
+          delete cart[btn.dataset.delUuid];
+          renderAll();
+          renderCheckoutSheet();
+        };
+      });
+
       document.getElementById("closeSummaryBtn").onclick = closeSheet;
       document.getElementById("sendOrderBtn").onclick = () => {
         const name = document.getElementById("custName").value.trim() || "Клиент";
         const phone = document.getElementById("custPhone").value.trim();
-        const lines = items.map(i => `• ${i.product.title} — ${fmt(i.product.price)}`).join("\n");
-        const text = `Бронь маршрута дня\nИмя: ${name}${phone ? "\nТел: " + phone : ""}\n\n${lines}\n\nИтого: ${fmt(sum)}`;
+        const lines = items.map(it => {
+          const p = getItemEffectivePrice(it);
+          const tag = it.pricingMode === "combo" ? "[КОМБО]" : "[КАТАЛОГ]";
+          return `• ${tag} ${it.variant.full_name} — ${fmt(p)}\n  UUID: ${it.variant.uuid}`;
+        }).join("\n");
+        const text = `Бронь (Склад Кубинка)\nИмя: ${name}${phone ? "\nТел: " + phone : ""}\n\n${lines}\n\nИтого: ${fmt(total)}${savings > 0 ? ` (выгода комбо: −${fmt(savings)})` : ""}`;
         const url = `https://t.me/${SHOP_TELEGRAM}?text=${encodeURIComponent(text)}`;
         if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
         else window.open(url, "_blank");
       };
-    };
+    }
 
-    renderTabs();
-    renderRoute();
+    checkoutBtn.onclick = renderCheckoutSheet;
+
+    async function init() {
+      try {
+        const res = await fetch("products.json?v=" + Date.now());
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        catalogCards = (data.products || []).filter(c => Array.isArray(c.variants) && c.variants.length > 0);
+        if (data.updated_at) updatedAtEl.textContent = "Обновлено: " + data.updated_at;
+
+        let bestRoute = ROUTES[0];
+        let bestCount = -1;
+        for (const r of ROUTES) {
+          const cnt = r.blocks.flatMap(b => b.slots).filter(s => getCardsForSlot(s.id).length > 0).length;
+          if (cnt > bestCount) { bestCount = cnt; bestRoute = r; }
+        }
+        activeRouteId = bestRoute.id;
+
+        renderAll();
+      } catch (err) {
+        mainEl.innerHTML = `<div class="state-box">Не удалось загрузить products.json.<br>Откройте через GitHub Pages или локальный сервер (python -m http.server).</div>`;
+      }
+    }
+
+    init();
   </script>
 </body>
 </html>
