@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Каталог спортивного питания</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js" async onload="window.__initTg && window.__initTg()"></script>
   <style>
     :root {
       --bg: #f5f6f8;
@@ -54,9 +54,121 @@
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; font-size: 12.5px; line-height: 1.35;
     }
-    .promo-banner.green { background: var(--green-soft); border: 1px solid var(--green-border); color: #065f46; }
     .promo-banner.neutral { background: #fff; border: 1px solid var(--border); color: #374151; cursor: pointer; }
     .promo-cta { font-weight: 800; color: var(--green); white-space: nowrap; }
+
+    /* Липкая шкала прогресса скидки комплекса */
+    .tier-sticky {
+      position: sticky; top: 8px; z-index: 15;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 15px; padding: 11px 12px 10px; margin-bottom: 12px;
+      box-shadow: 0 4px 14px rgba(17,24,39,.07);
+    }
+    .tier-sticky.active-tier { border-color: var(--green-border); background: #f7fefb; }
+    .tier-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 9px;
+    }
+    .tier-status { font-size: 12.5px; font-weight: 700; color: var(--text); line-height: 1.3; }
+    .tier-status .hi { color: var(--green); }
+    .tier-pill {
+      flex-shrink: 0; font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 999px;
+      background: #f3f4f6; color: #374151; white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .tier-pill.green { background: var(--green); color: #fff; }
+    .tier-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .tier-step { display: flex; flex-direction: column; gap: 4px; }
+    .tier-bar {
+      height: 6px; border-radius: 99px; background: #e5e7eb;
+      transition: background .2s;
+    }
+    .tier-step.reached .tier-bar { background: var(--green); }
+    .tier-step.current .tier-bar { background: #047857; }
+    .tier-step-label {
+      display: flex; flex-direction: column; align-items: center;
+      font-size: 10.5px; line-height: 1.2; color: var(--muted); text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .tier-step-label strong { font-size: 11px; color: #374151; font-weight: 700; }
+    .tier-step.reached .tier-step-label strong,
+    .tier-step.current .tier-step-label strong { color: var(--green); font-weight: 800; }
+    .tier-note {
+      margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--border);
+      font-size: 11px; color: var(--muted); line-height: 1.3;
+    }
+
+    /* Карточка категории в сборке комплекса */
+    .cat-card {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: var(--radius); margin-bottom: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.04);
+      overflow: hidden; transition: border-color .15s, background .15s;
+    }
+    .cat-card.picked { background: var(--green-soft); border-color: var(--green-border); }
+    .cat-head {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px; cursor: pointer;
+    }
+
+    /* Активная кнопка-чекбокс */
+    .check-btn {
+      width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px;
+      border: 2px solid #cbd5e1; display: grid; place-items: center;
+      font-size: 14px; font-weight: 800; color: #fff; background: #fff;
+      padding: 0; cursor: pointer; transition: transform .1s, background .15s, border-color .15s;
+    }
+    .cat-card.picked .check-btn { background: var(--green); border-color: var(--green); }
+    .cat-card.picked .check-btn:active { transform: scale(0.9); }
+
+    .cat-thumb {
+      width: 40px; height: 40px; flex: 0 0 40px; border-radius: 9px;
+      background: #fff; border: 1px solid var(--border); object-fit: contain; padding: 2px;
+    }
+    .cat-info { flex: 1; min-width: 0; }
+    .cat-name { font-size: 14.5px; font-weight: 800; line-height: 1.25; }
+    .cat-meta { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.25; }
+    .cat-card.picked .cat-meta { color: #065f46; font-weight: 600; }
+
+    /* Фиксированная колонка цены у выбранной категории */
+    .cat-action {
+      font-size: 12.5px; font-weight: 700; color: var(--accent);
+      white-space: nowrap; text-align: right; flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .cat-card.picked .cat-action { flex: 0 0 86px; width: 86px; }
+    .cat-action .old-p { display: block; font-size: 11px; color: #9ca3af; text-decoration: line-through; font-weight: 500; }
+    .cat-action .new-p { color: var(--green); font-size: 14px; font-weight: 800; }
+    .cat-action .base-p { color: var(--text); font-size: 14px; font-weight: 800; }
+
+    /* Список выбранных позиций внутри категории */
+    .cat-items {
+      border-top: 1px dashed var(--green-border);
+      padding: 4px 12px 10px;
+      background: rgba(255,255,255,.55);
+    }
+    .cat-item-row {
+      display: flex; align-items: center; gap: 9px;
+      padding: 8px 0; border-bottom: 1px solid rgba(167,243,208,.55);
+    }
+    .cat-item-row:last-of-type { border-bottom: none; }
+    .cat-item-thumb {
+      width: 38px; height: 38px; flex: 0 0 38px; border-radius: 8px;
+      background: #fff; border: 1px solid var(--border); object-fit: contain; padding: 2px;
+    }
+    .cat-item-info { flex: 1; min-width: 0; cursor: pointer; }
+    .cat-item-title { font-size: 12.5px; font-weight: 700; line-height: 1.25; color: var(--text); }
+    .cat-item-sub {
+      font-size: 11px; color: #065f46; margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .cat-item-sub .old-inline { color: #9ca3af; text-decoration: line-through; margin-right: 4px; }
+    .cat-add-more {
+      width: 100%; margin-top: 6px; padding: 8px 10px;
+      border: 1px dashed var(--green); border-radius: 10px;
+      background: #fff; color: #065f46; font-size: 12px; font-weight: 700;
+      cursor: pointer; text-align: center;
+    }
+    .cat-add-more:active { background: var(--green-soft); }
 
     /* Фильтры чипами */
     .filter-label {
@@ -74,67 +186,6 @@
     .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
     .chip.brand-chip.active { background: #1d4ed8; border-color: #1d4ed8; }
     .chip .cnt { opacity: .65; font-weight: 500; margin-left: 3px; }
-
-    /* Блоки комплекса */
-    .block {
-      background: var(--card); border-radius: var(--radius);
-      padding: 13px 13px 10px 15px; margin-bottom: 12px;
-      border-left: 4px solid var(--block-color, #f59e0b);
-      box-shadow: 0 1px 3px rgba(0,0,0,.04);
-    }
-    .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-    .block-time { font-size: 13px; font-weight: 800; letter-spacing: .02em; }
-    .block-tag { font-size: 12px; color: var(--muted); }
-    .rule { font-size: 12px; color: var(--muted); margin: 8px 0 2px; padding-top: 8px; border-top: 1px dashed var(--border); line-height: 1.35; }
-
-    /* Строка слота */
-    .slot {
-      display: flex; flex-direction: column; gap: 8px;
-      padding: 10px; margin: 6px 0; border-radius: 12px;
-      background: #f9fafb; border: 1px solid var(--border); cursor: pointer;
-      transition: border-color .15s, background .15s;
-    }
-    .slot.picked { background: var(--green-soft); border-color: var(--green-border); }
-    .slot-main { display: flex; align-items: center; gap: 10px; }
-
-    /* Активная кнопка-чекбокс */
-    .check-btn {
-      width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px;
-      border: 2px solid #cbd5e1; display: grid; place-items: center;
-      font-size: 14px; font-weight: 800; color: #fff; background: #fff;
-      padding: 0; cursor: pointer; transition: transform .1s, background .15s, border-color .15s;
-    }
-    .slot.picked .check-btn { background: var(--green); border-color: var(--green); }
-    .slot.picked .check-btn:active { transform: scale(0.9); }
-
-    .slot-thumb {
-      width: 42px; height: 42px; flex: 0 0 42px; border-radius: 8px;
-      background: #fff; border: 1px solid var(--border); object-fit: contain; padding: 2px;
-    }
-    .slot-info { flex: 1; min-width: 0; }
-    .slot-name { font-size: 14px; font-weight: 700; line-height: 1.25; }
-    .slot-dose { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .slot-picked-item { font-size: 12px; color: #065f46; font-weight: 600; margin-top: 4px; line-height: 1.3; }
-
-    /* Фиксированная колонка цены у выбранного слота — название не прыгает при росте суммы */
-    .slot-action {
-      font-size: 12px; font-weight: 700; color: var(--accent);
-      white-space: nowrap; text-align: right; flex-shrink: 0;
-      font-variant-numeric: tabular-nums;
-    }
-    .slot.picked .slot-action {
-      flex: 0 0 84px;
-      width: 84px;
-    }
-    .slot-action .old-p { display: block; font-size: 11px; color: #9ca3af; text-decoration: line-through; font-weight: 500; }
-    .slot-action .new-p { color: var(--green); font-size: 13.5px; font-weight: 800; }
-    .slot-empty { color: #9ca3af; font-weight: 600; }
-
-    .slot-qty-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding-top: 7px; border-top: 1px dashed var(--green-border);
-    }
-    .slot-qty-hint { font-size: 11.5px; color: #065f46; font-weight: 600; }
 
     /* Степпер количества (− 1 +) */
     .qty-stepper {
@@ -154,7 +205,7 @@
       color: var(--text); font-variant-numeric: tabular-nums;
     }
     .qty-stepper.compact .qty-btn { width: 26px; height: 26px; font-size: 15px; }
-    .qty-stepper.compact .qty-val { min-width: 24px; font-size: 12.5px; }
+    .qty-stepper.compact .qty-val { min-width: 22px; font-size: 12.5px; }
 
     /* Карточка товара */
     .prod-card {
@@ -238,13 +289,22 @@
       position: fixed; left: 0; right: 0; bottom: 0; max-width: 500px; margin: 0 auto;
       background: var(--card); border-radius: 20px 20px 0 0;
       padding: 12px 14px calc(18px + env(safe-area-inset-bottom));
-      max-height: 86vh; overflow-y: auto;
+      max-height: 88vh; overflow-y: auto;
       transform: translateY(105%); transition: transform .22s ease-out; z-index: 50;
     }
     .sheet.open { transform: translateY(0); }
     .grabber { width: 40px; height: 4px; background: #d1d5db; border-radius: 99px; margin: 0 auto 12px; }
     .sheet-title { font-size: 17px; font-weight: 800; margin: 0 0 4px; }
-    .sheet-sub { font-size: 12.5px; color: var(--muted); margin: 0 0 12px; line-height: 1.35; }
+    .sheet-sub { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; line-height: 1.35; }
+    .sheet-sub.green { color: #065f46; background: var(--green-soft); border: 1px solid var(--green-border); padding: 8px 10px; border-radius: 10px; }
+    .sheet-sticky-foot {
+      position: sticky; bottom: -18px; margin: 12px -14px -18px;
+      padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+      background: rgba(255,255,255,.97); backdrop-filter: blur(6px);
+      border-top: 1px solid var(--border);
+      display: flex; gap: 8px; align-items: center;
+    }
+    .sheet-sticky-foot .btn-primary { flex: 1; }
 
     /* Карточка товара (полноэкранная) */
     .detail-modal { position: fixed; inset: 0; background: var(--bg); z-index: 70; display: none; flex-direction: column; }
@@ -314,9 +374,10 @@
     }
     .tag-mode.combo { background: #dcfce7; color: #15803d; }
     .tag-mode.catalog { background: #f3f4f6; color: #4b5563; }
-    .btn-ghost {
-      width: 100%; border: 1px solid var(--border); background: #fff; color: #b91c1c;
-      padding: 11px; border-radius: 12px; font-size: 13px; font-weight: 700; margin-top: 6px; cursor: pointer;
+    .btn-ghost-sm {
+      border: 1px solid var(--border); background: #fff; color: #b91c1c;
+      padding: 12px 12px; border-radius: 12px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      white-space: nowrap;
     }
     .field {
       width: 100%; padding: 11px 12px; border-radius: 10px;
@@ -336,8 +397,8 @@
 
     <div class="mode-switch">
       <button class="mode-btn combo-mode active" id="modeComboBtn">
-        <span>Комплексы по целям</span>
-        <span class="sub">Специальная онлайн-цена</span>
+        <span>Свой комплекс</span>
+        <span class="sub">До −15% и цена ОНЛАЙН</span>
       </button>
       <button class="mode-btn" id="modeCatalogBtn">
         <span>Каталог</span>
@@ -375,116 +436,39 @@
   </div>
 
   <script>
-    const tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
+    let tg = null;
+    window.__initTg = function () {
+      if (window.Telegram && window.Telegram.WebApp) {
+        tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+      }
+    };
+    window.__initTg();
 
     // === НАСТРОЙКИ МАГАЗИНА ===
     const SHOP_TELEGRAM = "YOUR_SHOP_USERNAME"; // Укажите Telegram-логин магазина без @
-    const COMBO_MIN_ITEMS = 1;                  // 1 = онлайн-цена сразу в комплексе; 2 = от 2 позиций
 
-    // === ПРОГРАММЫ ПРИЁМА (КОМПЛЕКСЫ ПО ЦЕЛЯМ) ===
-    const PROGRAMS = [
-      {
-        id: "workout",
-        title: "Тренировка и прогресс",
-        blocks: [
-          {
-            time: "ДО И ВО ВРЕМЯ ТРЕНИРОВКИ", tag: "выносливость и защита мышц", color: "#f97316",
-            slots: [
-              { id: "bcaa", name: "BCAA / Аминокислоты", dose: "1 порция во время нагрузки" },
-              { id: "citrulline", name: "Цитруллин малат", dose: "6–8 г за 20–30 мин до зала" }
-            ]
-          },
-          {
-            time: "ПОСЛЕ ТРЕНИРОВКИ", tag: "сила и восстановление", color: "#ef4444",
-            rule: "Креатин работает накопительно — принимайте по 5 г ежедневно, включая дни отдыха.",
-            slots: [
-              { id: "creatine", name: "Креатин моногидрат", dose: "5 г ежедневно" },
-              { id: "protein", name: "Протеин", dose: "1 порция (25–30 г белка)" }
-            ]
-          },
-          {
-            time: "БАЗОВАЯ ПОДДЕРЖКА", tag: "утром с приёмом пищи", color: "#f59e0b",
-            slots: [
-              { id: "omega3", name: "Омега-3", dose: "1 000–2 000 мг EPA+DHA" }
-            ]
-          }
-        ]
-      },
-      {
-        id: "base",
-        title: "Ежедневная база",
-        blocks: [
-          {
-            time: "УТРЕННИЙ ПРИЁМ", tag: "с завтраком", color: "#f59e0b",
-            rule: "Жирорастворимые нутриенты усваиваются с едой; кофе лучше через 30–40 мин.",
-            slots: [
-              { id: "omega3", name: "Омега-3", dose: "1 000–2 000 мг EPA+DHA" },
-              { id: "d3", name: "Витамин D3", dose: "2 000–4 000 МЕ" },
-              { id: "vitc", name: "Витамин C", dose: "500 мг" }
-            ]
-          },
-          {
-            time: "ДНЕВНОЙ ПРИЁМ", tag: "с обедом", color: "#10b981",
-            slots: [
-              { id: "creatine", name: "Креатин моногидрат", dose: "5 г в любое время дня" },
-              { id: "zinc", name: "Цинк (хелат / пиколинат)", dose: "15–25 мг после еды" }
-            ]
-          },
-          {
-            time: "ВЕЧЕРНИЙ ПРИЁМ", tag: "за 1 час до сна", color: "#1d4ed8",
-            slots: [
-              { id: "magnesium", name: "Магний (глицинат)", dose: "300–400 мг" },
-              { id: "glycine", name: "L-глицин", dose: "3 г" }
-            ]
-          }
-        ]
-      },
-      {
-        id: "sleep",
-        title: "Сон и восстановление",
-        blocks: [
-          {
-            time: "УТРЕННИЙ ПРИЁМ", tag: "настройка циркадного ритма", color: "#f59e0b",
-            rule: "Дневной свет в первые 30 мин после пробуждения стабилизирует цикл сна.",
-            slots: [
-              { id: "d3", name: "Витамин D3", dose: "2 000–4 000 МЕ с завтраком" },
-              { id: "omega3", name: "Омега-3", dose: "1 000 мг EPA+DHA" }
-            ]
-          },
-          {
-            time: "ДНЕВНОЙ ПРИЁМ", tag: "контроль стресса", color: "#10b981",
-            rule: "Кофеин и стимуляторы рекомендуется исключить после 14:00.",
-            slots: [{ id: "theanine", name: "L-теанин", dose: "200 мг" }]
-          },
-          {
-            time: "ВЕЧЕРНИЙ ПРИЁМ", tag: "за 1–2 часа до сна", color: "#f97316",
-            slots: [
-              { id: "magnesium", name: "Магний (глицинат)", dose: "300–400 мг" },
-              { id: "gaba", name: "ГАМК (GABA)", dose: "500–750 мг" }
-            ]
-          },
-          {
-            time: "ПЕРЕД СНОМ", tag: "за 30 мин до отбоя", color: "#1d4ed8",
-            rule: "Прохладный воздух в комнате и отказ от экранов ускоряют засыпание.",
-            slots: [
-              { id: "glycine", name: "L-глицин", dose: "3 г" },
-              { id: "melatonin", name: "Мелатонин", dose: "1–3 мг ситуативно" }
-            ]
-          }
-        ]
-      }
+    // Категории из столбца «Группа», которые НЕ должны участвовать в скидках комплекса
+    // (например: ["Батончики", "Напитки", "Аксессуары"]) — оставьте пустым, чтобы участвовали все группы
+    const COMBO_EXCLUDED_GROUPS = [];
+
+    // Ступени скидки комплекса по числу РАЗНЫХ категорий (столбец «Группа»)
+    const COMBO_TIERS = [
+      { minGroups: 2, pct: 5,    isOnline: false, short: "до −5%",  stepLabel: "2 кат." },
+      { minGroups: 3, pct: 10,   isOnline: false, short: "до −10%", stepLabel: "3 кат." },
+      { minGroups: 4, pct: 15,   isOnline: false, short: "до −15%", stepLabel: "4 кат." },
+      { minGroups: 5, pct: null, isOnline: true,  short: "ОНЛАЙН",  stepLabel: "5+ кат." }
     ];
 
     let catalogCards = [];
     let activeMode = "combo";
-    let activeProgramId = "workout";
     let filterGroup = "ALL";
     let filterBrand = "ALL";
     const activeFlavorIdx = {};
-    // cart[uuid] = { card, variant, qty, pricingMode: "combo"|"catalog", slotId, label }
+    // cart[uuid] = { card, variant, qty, pricingMode: "combo"|"catalog" }
     const cart = {};
-    let openSlotCtx = null;
+    let openGroupCtx = null; // { groupName, brandFilter }
 
     const modeComboBtn = document.getElementById("modeComboBtn");
     const modeCatalogBtn = document.getElementById("modeCatalogBtn");
@@ -506,43 +490,103 @@
       .replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+    function pluralRu(n, one, few, many) {
+      const mod10 = n % 10, mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return one;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
+      return many;
+    }
+
     function getActiveVariant(card) {
       const idx = activeFlavorIdx[card.id] || 0;
       return card.variants[idx] || card.variants[0];
     }
 
-    function getDiscountPct(v) {
-      if (!v || !v.price_sale || v.price_online >= v.price_sale) return 0;
-      return Math.round((1 - v.price_online / v.price_sale) * 100);
+    // === МАТЕМАТИКА ПРОГРЕССИВНОЙ СКИДКИ КОМПЛЕКСА ===
+    function getComboGroupsList() {
+      const excluded = new Set(COMBO_EXCLUDED_GROUPS.map(g => String(g).trim().toLowerCase()));
+      const groups = [...new Set(catalogCards.map(c => c.group))]
+        .filter(g => g && !excluded.has(g.trim().toLowerCase()));
+      return groups.sort((a, b) => a.localeCompare(b, "ru"));
     }
 
-    function isComboDiscountActive() {
-      return Object.values(cart).filter(x => x.pricingMode === "combo").length >= COMBO_MIN_ITEMS;
+    function getComboItems() {
+      return Object.values(cart).filter(x => x.pricingMode === "combo");
+    }
+
+    function getComboItemsInGroup(groupName) {
+      return Object.values(cart).filter(x => x.pricingMode === "combo" && x.card.group === groupName);
+    }
+
+    function getComboDistinctGroupCount() {
+      return new Set(getComboItems().map(x => x.card.group)).size;
+    }
+
+    function getTierByGroupCount(groupCount) {
+      let active = { minGroups: 0, pct: 0, isOnline: false, short: "0%", stepLabel: "" };
+      for (const t of COMBO_TIERS) {
+        if (groupCount >= t.minGroups) active = t;
+      }
+      return active;
+    }
+
+    // Нижний порог — цена ОНЛАЙН (но не выше цены продажи, если в прайсе нет скидки)
+    function getOnlineFloorPrice(v) {
+      const sale = Number(v.price_sale || 0);
+      const online = Number(v.price_online || 0);
+      if (online > 0 && online < sale) return online;
+      return sale;
+    }
+
+    // Расчёт цены за 1 шт. в комплексе с защитой порога «Цена ОНЛАЙН»
+    function calcComboUnitPrice(v, groupCount) {
+      const sale = Number(v.price_sale || 0);
+      const floor = getOnlineFloorPrice(v);
+      if (groupCount >= 5) return floor;
+      const tier = getTierByGroupCount(groupCount);
+      if (!tier.pct) return sale;
+      const discounted = Math.round(sale * (1 - tier.pct / 100));
+      return Math.max(discounted, floor);
+    }
+
+    function getComboDiscountBadge(v, groupCount) {
+      const sale = Number(v.price_sale || 0);
+      const floor = getOnlineFloorPrice(v);
+      const finalPrice = calcComboUnitPrice(v, groupCount);
+      if (finalPrice >= sale || sale <= 0) return "";
+      const realPct = Math.round((1 - finalPrice / sale) * 100);
+      if (groupCount >= 5) return `ОНЛАЙН −${realPct}%`;
+      if (finalPrice === floor) return `ОНЛАЙН −${realPct}%`;
+      return `−${realPct}%`;
     }
 
     function getItemUnitPrice(item) {
-      return (item.pricingMode === "combo" && isComboDiscountActive())
-        ? item.variant.price_online
-        : item.variant.price_sale;
+      if (item.pricingMode === "combo") {
+        return calcComboUnitPrice(item.variant, getComboDistinctGroupCount());
+      }
+      return Number(item.variant.price_sale || 0);
     }
 
-    function getComboSlotCartItem(slotId) {
-      return Object.values(cart).find(x => x.pricingMode === "combo" && x.slotId === slotId) || null;
-    }
-
-    function getCardsForSlot(slotId) {
-      return catalogCards.filter(c => Array.isArray(c.slots) && c.slots.includes(slotId));
+    function getPreviewGroupCountForGroup(groupName) {
+      const cur = getComboDistinctGroupCount();
+      const hasGroup = getComboItemsInGroup(groupName).length > 0;
+      return hasGroup ? cur : cur + 1;
     }
 
     function changeCartQty(uuid, delta) {
       const item = cart[uuid];
       if (!item) return;
       const next = item.qty + delta;
-      if (next <= 0) {
-        delete cart[uuid];
-      } else {
-        item.qty = Math.min(next, item.variant.stock);
-      }
+      if (next <= 0) delete cart[uuid];
+      else item.qty = Math.min(next, item.variant.stock);
+    }
+
+    function clearComboGroup(groupName) {
+      Object.keys(cart).forEach(uuid => {
+        if (cart[uuid].pricingMode === "combo" && cart[uuid].card.group === groupName) {
+          delete cart[uuid];
+        }
+      });
     }
 
     function renderStepperHTML(uuid, qty, stock, extraClass) {
@@ -599,87 +643,177 @@
       updateBottomBar();
     }
 
-    // ===== РЕЖИМ 1: КОМПЛЕКСЫ ПО ЦЕЛЯМ (ОНЛАЙН-ЦЕНА) =====
+    // ===== РЕЖИМ 1: СВОЙ КОМПЛЕКС (СВОБОДНАЯ СБОРКА ПО КАТЕГОРИЯМ + ЛЕСЕНКА СКИДОК) =====
     function renderComboNav() {
+      const gCount = getComboDistinctGroupCount();
+      const totalGroups = getComboGroupsList().length;
+
+      let statusHTML = "";
+      let pillText = `${gCount} из 5 кат.`;
+      let pillGreen = false;
+
+      if (gCount === 0) {
+        statusHTML = `Выберите товары из <strong>2+ разных категорий</strong> для скидки`;
+      } else if (gCount === 1) {
+        statusHTML = `Выбрана 1 категория · ещё <strong>1 категория</strong> до <span class="hi">−5%</span>`;
+      } else if (gCount === 2) {
+        statusHTML = `Скидка <span class="hi">до −5%</span> · ещё <strong>1 категория</strong> до <span class="hi">−10%</span>`;
+        pillText = "до −5%";
+        pillGreen = true;
+      } else if (gCount === 3) {
+        statusHTML = `Скидка <span class="hi">до −10%</span> · ещё <strong>1 категория</strong> до <span class="hi">−15%</span>`;
+        pillText = "до −10%";
+        pillGreen = true;
+      } else if (gCount === 4) {
+        statusHTML = `Скидка <span class="hi">до −15%</span> · ещё <strong>1 категория</strong> до <span class="hi">цены ОНЛАЙН</span>`;
+        pillText = "до −15%";
+        pillGreen = true;
+      } else {
+        statusHTML = `Максимальная выгода — на весь комплекс действует <span class="hi">цена ОНЛАЙН</span>`;
+        pillText = "ОНЛАЙН";
+        pillGreen = true;
+      }
+
       subNavEl.innerHTML = `
-        <div class="promo-banner green">
-          <div><strong>Комплексная цена:</strong> на все позиции, подобранные в этом разделе, действует <strong>специальная онлайн-цена</strong>.</div>
-        </div>
-        <div class="chips-row">
-          ${PROGRAMS.map(r => `
-            <button class="chip ${r.id === activeProgramId ? "active" : ""}" data-program="${r.id}">${esc(r.title)}</button>
-          `).join("")}
+        <div class="tier-sticky ${gCount >= 2 ? "active-tier" : ""}">
+          <div class="tier-head">
+            <div class="tier-status">${statusHTML}</div>
+            <span class="tier-pill ${pillGreen ? "green" : ""}">${esc(pillText)}</span>
+          </div>
+          <div class="tier-steps">
+            ${COMBO_TIERS.map((t, idx) => {
+              const reached = gCount >= t.minGroups;
+              const isCur = reached && (idx === COMBO_TIERS.length - 1 || gCount < COMBO_TIERS[idx + 1].minGroups);
+              return `
+                <div class="tier-step ${reached ? "reached" : ""} ${isCur ? "current" : ""}">
+                  <div class="tier-bar"></div>
+                  <div class="tier-step-label">
+                    <strong>${esc(t.short)}</strong>
+                    <span>${esc(t.stepLabel)}</span>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+          <div class="tier-note">
+            Внутри любой категории можно добавить несколько товаров и вкусов. Скидка не опускается ниже цены ОНЛАЙН.${totalGroups < 5 ? ` Доступно категорий на складе: ${totalGroups}.` : ""}
+          </div>
         </div>
       `;
-      subNavEl.querySelectorAll("[data-program]").forEach(btn => {
-        btn.onclick = () => { activeProgramId = btn.dataset.program; renderComboNav(); renderComboMain(); };
-      });
     }
 
     function renderComboMain() {
-      const program = PROGRAMS.find(r => r.id === activeProgramId) || PROGRAMS[0];
-      mainEl.innerHTML = program.blocks.map(b => `
-        <section class="block" style="--block-color:${b.color}">
-          <div class="block-head">
-            <div class="block-time">${esc(b.time)}</div>
-            <div class="block-tag">${esc(b.tag)}</div>
-          </div>
-          ${b.slots.map(s => {
-            const pickedItem = getComboSlotCartItem(s.id);
-            const availCards = getCardsForSlot(s.id).length;
-            const v = pickedItem ? pickedItem.variant : null;
-            const lineSale = pickedItem ? v.price_sale * pickedItem.qty : 0;
-            const lineOnline = pickedItem ? v.price_online * pickedItem.qty : 0;
-            return `
-              <div class="slot ${pickedItem ? "picked" : ""}" data-slot="${s.id}" data-time="${esc(b.time)}">
-                <div class="slot-main">
-                  <button type="button" class="check-btn"
-                    ${pickedItem ? `data-uncheck-uuid="${esc(v.uuid)}" title="Отменить выбор" aria-label="Отменить выбор"` : `aria-label="Выбрать позицию"`}>
-                    ${pickedItem ? "✓" : ""}
-                  </button>
-                  ${v && v.img ? `<img class="slot-thumb" src="${esc(v.img)}" alt="" onerror="this.style.display='none'" />` : ""}
-                  <div class="slot-info">
-                    <div class="slot-name">${esc(s.name)}</div>
-                    <div class="slot-dose">${esc(s.dose)}</div>
-                    ${pickedItem ? `<div class="slot-picked-item">${esc(pickedItem.card.name)}${v.flavor ? " · " + esc(v.flavor) : ""}</div>` : ""}
-                  </div>
-                  <div class="slot-action ${!pickedItem && !availCards ? "slot-empty" : ""}">
-                    ${pickedItem
-                      ? `<span class="old-p">${fmt(lineSale)}</span><span class="new-p">${fmt(lineOnline)}</span>`
-                      : (availCards ? `Подобрать (${availCards})` : "Нет на складе")}
-                  </div>
-                </div>
-                ${pickedItem && v.stock > 1 ? `
-                  <div class="slot-qty-bar" data-stop-prop="1">
-                    <span class="slot-qty-hint">Склад: ${v.stock} шт. · ${fmt(v.price_online)} / шт.</span>
-                    ${renderStepperHTML(v.uuid, pickedItem.qty, v.stock, "compact")}
-                  </div>
-                ` : ""}
-              </div>
-            `;
-          }).join("")}
-          ${b.rule ? `<div class="rule">→ ${esc(b.rule)}</div>` : ""}
-        </section>
-      `).join("");
+      const groups = getComboGroupsList();
+      const gCount = getComboDistinctGroupCount();
 
-      // Активная зелёная галочка: клик по ней отменяет выбор без открытия шторки
-      mainEl.querySelectorAll("[data-uncheck-uuid]").forEach(btn => {
+      if (!groups.length) {
+        mainEl.innerHTML = `<div class="state-box">На складе пока нет доступных категорий</div>`;
+        return;
+      }
+
+      mainEl.innerHTML = groups.map(groupName => {
+        const groupCards = catalogCards.filter(c => c.group === groupName);
+        const pickedItems = getComboItemsInGroup(groupName);
+        const isPicked = pickedItems.length > 0;
+
+        const firstImg = (groupCards[0] && groupCards[0].variants[0] && groupCards[0].variants[0].img) || "";
+        const totalQty = pickedItems.reduce((s, it) => s + it.qty, 0);
+        const totalSale = pickedItems.reduce((s, it) => s + it.variant.price_sale * it.qty, 0);
+        const totalFinal = pickedItems.reduce((s, it) => s + calcComboUnitPrice(it.variant, gCount) * it.qty, 0);
+        const hasDiscount = totalFinal < totalSale;
+
+        return `
+          <section class="cat-card ${isPicked ? "picked" : ""}" data-cat-card="${esc(groupName)}">
+            <div class="cat-head" data-open-group="${esc(groupName)}">
+              <button type="button" class="check-btn"
+                ${isPicked ? `data-uncheck-group="${esc(groupName)}" title="Убрать категорию из комплекса" aria-label="Убрать категорию"` : `aria-label="Выбрать категорию"`}>
+                ${isPicked ? "✓" : ""}
+              </button>
+              ${!isPicked && firstImg ? `<img class="cat-thumb" src="${esc(firstImg)}" alt="" loading="lazy" onerror="this.style.display='none'" />` : ""}
+              <div class="cat-info">
+                <div class="cat-name">${esc(groupName)}</div>
+                <div class="cat-meta">
+                  ${isPicked
+                    ? `Выбрано: ${pickedItems.length} ${pluralRu(pickedItems.length, "позиция", "позиции", "позиций")} · ${totalQty} шт.`
+                    : `${groupCards.length} ${pluralRu(groupCards.length, "товар", "товара", "товаров")} на складе`}
+                </div>
+              </div>
+              <div class="cat-action">
+                ${isPicked
+                  ? (hasDiscount
+                      ? `<span class="old-p">${fmt(totalSale)}</span><span class="new-p">${fmt(totalFinal)}</span>`
+                      : `<span class="base-p">${fmt(totalFinal)}</span>`)
+                  : `Выбрать →`}
+              </div>
+            </div>
+
+            ${isPicked ? `
+              <div class="cat-items" data-stop-prop="1">
+                ${pickedItems.map(it => {
+                  const unitFinal = calcComboUnitPrice(it.variant, gCount);
+                  const unitSale = it.variant.price_sale;
+                  return `
+                    <div class="cat-item-row">
+                      ${it.variant.img
+                        ? `<img class="cat-item-thumb" src="${esc(it.variant.img)}" alt="" loading="lazy" onerror="this.style.display='none'" />`
+                        : ""}
+                      <div class="cat-item-info" data-open-item-card="${esc(it.card.id)}" data-open-item-uuid="${esc(it.variant.uuid)}" data-open-item-group="${esc(groupName)}">
+                        <div class="cat-item-title">${esc(it.card.name)}${it.variant.flavor ? ` · ${esc(it.variant.flavor)}` : ""}</div>
+                        <div class="cat-item-sub">
+                          ${unitFinal < unitSale ? `<span class="old-inline">${fmt(unitSale)}</span>` : ""}<strong>${fmt(unitFinal)}</strong> / шт. · Склад: ${it.variant.stock} шт.
+                        </div>
+                      </div>
+                      ${renderStepperHTML(it.variant.uuid, it.qty, it.variant.stock, "compact")}
+                    </div>
+                  `;
+                }).join("")}
+                <button type="button" class="cat-add-more" data-open-group="${esc(groupName)}">
+                  + Добавить ещё товар или вкус из «${esc(groupName)}»
+                </button>
+              </div>
+            ` : ""}
+          </section>
+        `;
+      }).join("");
+
+      // Активная зелёная галочка: отменяет всю категорию одним нажатием
+      mainEl.querySelectorAll("[data-uncheck-group]").forEach(btn => {
         btn.onclick = e => {
           e.stopPropagation();
-          delete cart[btn.dataset.uncheckUuid];
+          clearComboGroup(btn.dataset.uncheckGroup);
+          renderComboNav();
           renderComboMain();
           updateBottomBar();
         };
       });
 
-      // Степпер количества прямо в слоте комплекса
       mainEl.querySelectorAll("[data-stop-prop]").forEach(el => {
         el.onclick = e => e.stopPropagation();
       });
+
+      mainEl.querySelectorAll("[data-open-group]").forEach(el => {
+        el.onclick = e => {
+          e.stopPropagation();
+          openGroupSheet(el.dataset.openGroup);
+        };
+      });
+
+      mainEl.querySelectorAll("[data-open-item-card]").forEach(el => {
+        el.onclick = e => {
+          e.stopPropagation();
+          const card = catalogCards.find(c => c.id === el.dataset.openItemCard);
+          if (!card) return;
+          const idx = card.variants.findIndex(v => v.uuid === el.dataset.openItemUuid);
+          if (idx >= 0) activeFlavorIdx[card.id] = idx;
+          openProductDetail(card, "combo", { groupName: el.dataset.openItemGroup, brandFilter: "ALL" });
+        };
+      });
+
       mainEl.querySelectorAll("[data-qty-dec]").forEach(btn => {
         btn.onclick = e => {
           e.stopPropagation();
           changeCartQty(btn.dataset.qtyDec, -1);
+          renderComboNav();
           renderComboMain();
           updateBottomBar();
         };
@@ -688,14 +822,92 @@
         btn.onclick = e => {
           e.stopPropagation();
           changeCartQty(btn.dataset.qtyInc, 1);
+          renderComboNav();
           renderComboMain();
           updateBottomBar();
         };
       });
+    }
 
-      mainEl.querySelectorAll(".slot").forEach(el => {
-        el.onclick = () => openSlotSheet(el.dataset.slot, el.dataset.time);
+    // ===== ШТОРКА ВЫБОРА ТОВАРОВ ВНУТРИ КАТЕГОРИИ КОМПЛЕКСА =====
+    function openGroupSheet(groupName) {
+      openGroupCtx = { groupName, brandFilter: "ALL" };
+      renderGroupSheetContent(false);
+      backdropEl.classList.add("open");
+      sheetEl.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function renderGroupSheetContent(preserveScroll) {
+      if (!openGroupCtx) return;
+      const prevScroll = preserveScroll ? sheetEl.scrollTop : 0;
+      const { groupName, brandFilter } = openGroupCtx;
+      const allInGroup = catalogCards.filter(c => c.group === groupName);
+      const brands = [...new Set(allInGroup.map(c => c.brand))].sort((a, b) => a.localeCompare(b, "ru"));
+      const visibleCards = brandFilter === "ALL" ? allInGroup : allInGroup.filter(c => c.brand === brandFilter);
+
+      const curGroups = getComboDistinctGroupCount();
+      const pickedInGroup = getComboItemsInGroup(groupName);
+      const isAlreadyInComplex = pickedInGroup.length > 0;
+      const previewGroupCount = getPreviewGroupCountForGroup(groupName);
+      const previewTier = getTierByGroupCount(previewGroupCount);
+      const qtyInGroup = pickedInGroup.reduce((s, it) => s + it.qty, 0);
+
+      let hintHTML = "";
+      if (!isAlreadyInComplex && previewGroupCount >= 2) {
+        hintHTML = `<p class="sheet-sub green">При добавлении этой категории на весь комплекс откроется уровень <strong>${esc(previewTier.short)}</strong> (${previewGroupCount} кат.). Цены ниже уже показаны с учётом этой скидки.</p>`;
+      } else if (isAlreadyInComplex && curGroups >= 2) {
+        hintHTML = `<p class="sheet-sub green">Активный уровень комплекса: <strong>${esc(getTierByGroupCount(curGroups).short)}</strong> (${curGroups} кат.). Можно добавить несколько товаров и вкусов.</p>`;
+      } else {
+        hintHTML = `<p class="sheet-sub">Можно выбрать несколько товаров и вкусов. Скидка начнёт действовать от 2 разных категорий.</p>`;
+      }
+
+      sheetEl.innerHTML = `
+        <div class="grabber"></div>
+        <h2 class="sheet-title">${esc(groupName)}</h2>
+        ${hintHTML}
+        ${brands.length > 1 ? `
+          <div class="chips-row" style="margin-bottom:6px">
+            <button class="chip brand-chip ${brandFilter === "ALL" ? "active" : ""}" data-sheet-brand="ALL">Все бренды<span class="cnt">${allInGroup.length}</span></button>
+            ${brands.map(b => {
+              const cnt = allInGroup.filter(c => c.brand === b).length;
+              return `<button class="chip brand-chip ${brandFilter === b ? "active" : ""}" data-sheet-brand="${esc(b)}">${esc(b)}<span class="cnt">${cnt}</span></button>`;
+            }).join("")}
+          </div>
+        ` : ""}
+        ${visibleCards.length
+          ? visibleCards.map(c => renderCardHTML(c, "combo", previewGroupCount)).join("")
+          : `<p class="sheet-sub">Нет товаров по выбранному бренду.</p>`}
+        <div class="sheet-sticky-foot">
+          ${isAlreadyInComplex ? `<button type="button" class="btn-ghost-sm" id="clearGroupBtn">Сбросить</button>` : ""}
+          <button type="button" class="btn-primary" id="doneGroupBtn">
+            ${isAlreadyInComplex ? `Готово · выбрано ${qtyInGroup} шт.` : "Закрыть"}
+          </button>
+        </div>
+      `;
+
+      if (preserveScroll) sheetEl.scrollTop = prevScroll;
+
+      sheetEl.querySelectorAll("[data-sheet-brand]").forEach(btn => {
+        btn.onclick = () => {
+          openGroupCtx.brandFilter = btn.dataset.sheetBrand;
+          renderGroupSheetContent(false);
+        };
       });
+
+      bindCardEvents(sheetEl, "combo", openGroupCtx);
+
+      const clr = document.getElementById("clearGroupBtn");
+      if (clr) {
+        clr.onclick = () => {
+          clearComboGroup(groupName);
+          renderComboNav();
+          renderComboMain();
+          updateBottomBar();
+          renderGroupSheetContent(true);
+        };
+      }
+      document.getElementById("doneGroupBtn").onclick = closeSheet;
     }
 
     // ===== РЕЖИМ 2: КАТАЛОГ (КАТЕГОРИИ И БРЕНДЫ, БАЗОВАЯ ЦЕНА) =====
@@ -713,8 +925,8 @@
 
       subNavEl.innerHTML = `
         <div class="promo-banner neutral" id="goComboHint">
-          <div>В каталоге указаны <strong>базовые цены</strong>. При сборке комплекса по цели — онлайн-цена выгоднее.</div>
-          <span class="promo-cta">К комплексам →</span>
+          <div>В каталоге указаны <strong>базовые цены</strong>. В разделе «Свой комплекс» — скидка до −15% и цена ОНЛАЙН.</div>
+          <span class="promo-cta">К комплексу →</span>
         </div>
 
         <div class="filter-label">
@@ -767,19 +979,23 @@
         return;
       }
 
-      mainEl.innerHTML = filtered.map(c => renderCardHTML(c, "catalog", null)).join("");
+      mainEl.innerHTML = filtered.map(c => renderCardHTML(c, "catalog", 0)).join("");
       bindCardEvents(mainEl, "catalog", null);
     }
 
     // ===== КАРТОЧКА ТОВАРА СО ВКУСАМИ И КОЛИЧЕСТВОМ =====
-    function renderCardHTML(card, pricingMode, slotId) {
+    function renderCardHTML(card, pricingMode, comboGroupCount) {
       const v = getActiveVariant(card);
       const isCombo = pricingMode === "combo";
-      const disc = getDiscountPct(v);
       const cartItem = cart[v.uuid] || null;
-      const inThisComboSlot = isCombo && cartItem && cartItem.pricingMode === "combo" && cartItem.slotId === slotId;
-      const isPicked = isCombo ? Boolean(inThisComboSlot) : Boolean(cartItem);
+      const isPicked = isCombo
+        ? Boolean(cartItem && cartItem.pricingMode === "combo")
+        : Boolean(cartItem);
       const qty = isPicked ? cartItem.qty : 0;
+
+      const displayPrice = isCombo ? calcComboUnitPrice(v, comboGroupCount) : Number(v.price_sale || 0);
+      const hasDisc = isCombo && displayPrice < v.price_sale;
+      const discBadge = isCombo ? getComboDiscountBadge(v, comboGroupCount) : "";
 
       return `
         <div class="prod-card ${isPicked ? "active" : ""}" data-card-id="${esc(card.id)}">
@@ -793,7 +1009,7 @@
               <div class="prod-badges">
                 <span class="badge badge-brand">${esc(card.brand)}</span>
                 <span class="badge badge-group">${esc(card.group)}</span>
-                ${isCombo && disc > 0 ? `<span class="badge badge-disc">−${disc}%</span>` : ""}
+                ${discBadge ? `<span class="badge badge-disc">${esc(discBadge)}</span>` : ""}
               </div>
               <div class="prod-title" data-open="${esc(card.id)}">${esc(card.name)}</div>
               <div class="prod-meta-row">
@@ -809,10 +1025,11 @@
               ${card.variants.map((vr, idx) => {
                 const isSel = (activeFlavorIdx[card.id] || 0) === idx;
                 const vItem = cart[vr.uuid];
+                const inModeCart = isCombo ? (vItem && vItem.pricingMode === "combo") : Boolean(vItem);
                 return `
-                  <button class="flavor-chip ${isSel ? "selected" : ""} ${vItem ? "in-cart" : ""}"
+                  <button class="flavor-chip ${isSel ? "selected" : ""} ${inModeCart ? "in-cart" : ""}"
                     data-flavor-card="${esc(card.id)}" data-flavor-idx="${idx}">
-                    ${esc(vr.flavor || "Без вкуса")}${vItem ? ` (${vItem.qty})` : ""}
+                    ${esc(vr.flavor || "Без вкуса")}${inModeCart ? ` (${vItem.qty})` : ""}
                   </button>
                 `;
               }).join("")}
@@ -821,25 +1038,25 @@
 
           <div class="prod-bottom">
             <div class="price-box">
-              ${isCombo
-                ? `<span class="price-main combo-price">${fmt(v.price_online)}</span>
-                   ${v.price_sale > v.price_online ? `<span class="price-old">${fmt(v.price_sale)}</span>` : ""}`
-                : `<span class="price-main">${fmt(v.price_sale)}</span>`}
+              ${hasDisc
+                ? `<span class="price-main combo-price">${fmt(displayPrice)}</span>
+                   <span class="price-old">${fmt(v.price_sale)}</span>`
+                : `<span class="price-main">${fmt(displayPrice)}</span>`}
             </div>
             ${isPicked
               ? renderStepperHTML(v.uuid, qty, v.stock, isCombo ? "" : "dark")
-              : `<button class="btn-pick" data-pick="${esc(card.id)}">${isCombo ? "Выбрать" : "Добавить"}</button>`}
+              : `<button class="btn-pick" data-pick="${esc(card.id)}">Добавить</button>`}
           </div>
         </div>
       `;
     }
 
-    function bindCardEvents(container, pricingMode, slotCtx) {
+    function bindCardEvents(container, pricingMode, groupCtx) {
       container.querySelectorAll("[data-flavor-card]").forEach(btn => {
         btn.onclick = e => {
           e.stopPropagation();
           activeFlavorIdx[btn.dataset.flavorCard] = Number(btn.dataset.flavorIdx);
-          if (slotCtx) renderSlotSheetContent();
+          if (groupCtx) renderGroupSheetContent(true);
           else renderCatalogMain();
         };
       });
@@ -847,7 +1064,7 @@
       container.querySelectorAll("[data-open]").forEach(el => {
         el.onclick = () => {
           const card = catalogCards.find(c => c.id === el.dataset.open);
-          if (card) openProductDetail(card, pricingMode, slotCtx);
+          if (card) openProductDetail(card, pricingMode, groupCtx);
         };
       });
 
@@ -855,7 +1072,7 @@
         btn.onclick = e => {
           e.stopPropagation();
           const card = catalogCards.find(c => c.id === btn.dataset.pick);
-          if (card) addCardToCart(card, pricingMode, slotCtx, true);
+          if (card) addCardToCart(card, pricingMode, groupCtx);
         };
       });
 
@@ -863,7 +1080,7 @@
         btn.onclick = e => {
           e.stopPropagation();
           changeCartQty(btn.dataset.qtyDec, -1);
-          refreshAfterCartMutation(slotCtx);
+          refreshAfterCartMutation(groupCtx);
         };
       });
 
@@ -871,43 +1088,35 @@
         btn.onclick = e => {
           e.stopPropagation();
           changeCartQty(btn.dataset.qtyInc, 1);
-          refreshAfterCartMutation(slotCtx);
+          refreshAfterCartMutation(groupCtx);
         };
       });
     }
 
-    function addCardToCart(card, pricingMode, slotCtx, closeSheetOnCombo) {
+    function addCardToCart(card, pricingMode, groupCtx) {
       const v = getActiveVariant(card);
-      if (pricingMode === "combo" && slotCtx) {
-        const currentInSlot = getComboSlotCartItem(slotCtx.slotId);
-        if (currentInSlot && currentInSlot.variant.uuid !== v.uuid) {
-          delete cart[currentInSlot.variant.uuid];
+      if (pricingMode === "combo") {
+        if (cart[v.uuid]) {
+          cart[v.uuid].pricingMode = "combo";
+        } else {
+          cart[v.uuid] = { card, variant: v, qty: 1, pricingMode: "combo" };
         }
-        const existingQty = cart[v.uuid] ? cart[v.uuid].qty : 1;
-        cart[v.uuid] = {
-          card, variant: v, qty: Math.min(existingQty, v.stock),
-          pricingMode: "combo", slotId: slotCtx.slotId,
-          label: `${slotCtx.blockTime} · ${slotCtx.slotName}`
-        };
-        if (closeSheetOnCombo) closeSheet();
-        renderComboMain();
-        updateBottomBar();
+        refreshAfterCartMutation(groupCtx);
       } else {
         if (!cart[v.uuid]) {
-          cart[v.uuid] = {
-            card, variant: v, qty: 1,
-            pricingMode: "catalog", slotId: null,
-            label: `${card.group} · ${card.brand}`
-          };
+          cart[v.uuid] = { card, variant: v, qty: 1, pricingMode: "catalog" };
         }
         renderCatalogMain();
         updateBottomBar();
       }
     }
 
-    function refreshAfterCartMutation(slotCtx) {
-      if (slotCtx) {
-        renderSlotSheetContent();
+    function refreshAfterCartMutation(groupCtx) {
+      if (groupCtx && openGroupCtx) {
+        renderGroupSheetContent(true);
+      }
+      if (activeMode === "combo") {
+        renderComboNav();
         renderComboMain();
       } else {
         renderCatalogMain();
@@ -915,54 +1124,8 @@
       updateBottomBar();
     }
 
-    // ===== ШТОРКА ПОДБОРА ПОД СЛОТ КОМПЛЕКСА =====
-    function openSlotSheet(slotId, blockTime) {
-      const program = PROGRAMS.find(r => r.id === activeProgramId) || PROGRAMS[0];
-      const slot = program.blocks.flatMap(b => b.slots).find(s => s.id === slotId);
-      if (!slot) return;
-      openSlotCtx = { slotId, blockTime, slotName: slot.name, dose: slot.dose };
-
-      const cur = getComboSlotCartItem(slotId);
-      if (cur) {
-        const idx = cur.card.variants.findIndex(v => v.uuid === cur.variant.uuid);
-        if (idx >= 0) activeFlavorIdx[cur.card.id] = idx;
-      }
-
-      renderSlotSheetContent();
-      backdropEl.classList.add("open");
-      sheetEl.classList.add("open");
-      document.body.style.overflow = "hidden";
-    }
-
-    function renderSlotSheetContent() {
-      if (!openSlotCtx) return;
-      const cards = getCardsForSlot(openSlotCtx.slotId);
-      const current = getComboSlotCartItem(openSlotCtx.slotId);
-
-      sheetEl.innerHTML = `
-        <div class="grabber"></div>
-        <h2 class="sheet-title">${esc(openSlotCtx.slotName)}</h2>
-        <p class="sheet-sub">Рекомендуемая дозировка: ${esc(openSlotCtx.dose)}. Действует <strong>онлайн-цена комплекса</strong>.</p>
-        ${cards.length
-          ? cards.map(c => renderCardHTML(c, "combo", openSlotCtx.slotId)).join("")
-          : `<p class="sheet-sub">Сейчас на складе нет позиций для этого шага комплекса.</p>`}
-        ${current ? `<button class="btn-ghost" id="removeSlotBtn">Убрать из комплекса</button>` : ""}
-      `;
-
-      bindCardEvents(sheetEl, "combo", openSlotCtx);
-      const rm = document.getElementById("removeSlotBtn");
-      if (rm) {
-        rm.onclick = () => {
-          delete cart[current.variant.uuid];
-          closeSheet();
-          renderComboMain();
-          updateBottomBar();
-        };
-      }
-    }
-
     function openSheet(html) {
-      openSlotCtx = null;
+      openGroupCtx = null;
       sheetEl.innerHTML = `<div class="grabber"></div>${html}`;
       backdropEl.classList.add("open");
       sheetEl.classList.add("open");
@@ -970,7 +1133,7 @@
     }
 
     function closeSheet() {
-      openSlotCtx = null;
+      openGroupCtx = null;
       backdropEl.classList.remove("open");
       sheetEl.classList.remove("open");
       document.body.style.overflow = "";
@@ -978,16 +1141,19 @@
     backdropEl.onclick = closeSheet;
 
     // ===== КАРТОЧКА ТОВАРА (СОСТАВ И ОПИСАНИЕ) =====
-    function openProductDetail(card, pricingMode, slotCtx) {
+    function openProductDetail(card, pricingMode, groupCtx) {
       const renderDetail = () => {
         const v = getActiveVariant(card);
         const isCombo = pricingMode === "combo";
-        const disc = getDiscountPct(v);
+        const previewGroups = isCombo ? getPreviewGroupCountForGroup(card.group) : 0;
+        const unitPrice = isCombo ? calcComboUnitPrice(v, previewGroups) : Number(v.price_sale || 0);
+        const hasDisc = isCombo && unitPrice < v.price_sale;
+        const discBadge = isCombo ? getComboDiscountBadge(v, previewGroups) : "";
+
         const cartItem = cart[v.uuid] || null;
-        const isPicked = isCombo && slotCtx
-          ? Boolean(cartItem && cartItem.pricingMode === "combo" && cartItem.slotId === slotCtx.slotId)
+        const isPicked = isCombo
+          ? Boolean(cartItem && cartItem.pricingMode === "combo")
           : Boolean(cartItem);
-        const unitPrice = isCombo ? v.price_online : v.price_sale;
 
         detailScroll.innerHTML = `
           <div class="detail-hero">
@@ -1000,7 +1166,7 @@
             <div class="prod-badges">
               <span class="badge badge-brand">${esc(card.brand)}</span>
               <span class="badge badge-group">${esc(card.group)}</span>
-              ${isCombo && disc > 0 ? `<span class="badge badge-disc">Комплекс −${disc}%</span>` : ""}
+              ${discBadge ? `<span class="badge badge-disc">Комплекс ${esc(discBadge)}</span>` : ""}
             </div>
             <div class="detail-name">${esc(card.name)}</div>
             <div class="prod-meta-row" style="margin-bottom:10px">
@@ -1011,20 +1177,24 @@
             ${card.variants.length > 1 ? `
               <div class="filter-label" style="margin-top:4px"><span>Вкус</span></div>
               <div class="flavors-wrap" style="border-top:none;padding-top:0;margin-top:4px">
-                ${card.variants.map((vr, idx) => `
-                  <button class="flavor-chip ${(activeFlavorIdx[card.id] || 0) === idx ? "selected" : ""} ${cart[vr.uuid] ? "in-cart" : ""}"
-                    data-det-fl="${idx}">
-                    ${esc(vr.flavor || "Без вкуса")}${cart[vr.uuid] ? ` (${cart[vr.uuid].qty})` : ""}
-                  </button>
-                `).join("")}
+                ${card.variants.map((vr, idx) => {
+                  const vItem = cart[vr.uuid];
+                  const inModeCart = isCombo ? (vItem && vItem.pricingMode === "combo") : Boolean(vItem);
+                  return `
+                    <button class="flavor-chip ${(activeFlavorIdx[card.id] || 0) === idx ? "selected" : ""} ${inModeCart ? "in-cart" : ""}"
+                      data-det-fl="${idx}">
+                      ${esc(vr.flavor || "Без вкуса")}${inModeCart ? ` (${vItem.qty})` : ""}
+                    </button>
+                  `;
+                }).join("")}
               </div>
             ` : (v.flavor ? `<div style="font-size:13px;margin-bottom:8px">Вкус: <strong>${esc(v.flavor)}</strong></div>` : "")}
 
             <div class="price-box" style="margin-top:12px">
-              ${isCombo
-                ? `<span class="price-main combo-price" style="font-size:22px">${fmt(v.price_online)}</span>
-                   ${v.price_sale > v.price_online ? `<span class="price-old" style="font-size:15px">${fmt(v.price_sale)}</span>` : ""}`
-                : `<span class="price-main" style="font-size:22px">${fmt(v.price_sale)}</span>`}
+              ${hasDisc
+                ? `<span class="price-main combo-price" style="font-size:22px">${fmt(unitPrice)}</span>
+                   <span class="price-old" style="font-size:15px">${fmt(v.price_sale)}</span>`
+                : `<span class="price-main" style="font-size:22px">${fmt(unitPrice)}</span>`}
             </div>
           </div>
 
@@ -1044,27 +1214,23 @@
           detailFooter.querySelector("[data-qty-dec]").onclick = () => {
             changeCartQty(v.uuid, -1);
             renderDetail();
-            refreshAfterCartMutation(slotCtx);
+            refreshAfterCartMutation(groupCtx);
           };
           detailFooter.querySelector("[data-qty-inc]").onclick = () => {
             changeCartQty(v.uuid, 1);
             renderDetail();
-            refreshAfterCartMutation(slotCtx);
+            refreshAfterCartMutation(groupCtx);
           };
-          document.getElementById("detailDoneBtn").onclick = () => {
-            closeProductDetail();
-            if (isCombo && slotCtx) closeSheet();
-          };
+          document.getElementById("detailDoneBtn").onclick = closeProductDetail;
         } else {
           detailFooter.innerHTML = `
             <button class="btn-primary" id="detailPickBtn">
-              ${isCombo ? "Выбрать в комплекс" : "Добавить в заказ"} · ${fmt(unitPrice)}
+              ${isCombo ? "Добавить в комплекс" : "Добавить в заказ"} · ${fmt(unitPrice)}
             </button>
           `;
           document.getElementById("detailPickBtn").onclick = () => {
-            addCardToCart(card, pricingMode, slotCtx, false);
+            addCardToCart(card, pricingMode, groupCtx);
             renderDetail();
-            if (slotCtx) renderSlotSheetContent();
           };
         }
 
@@ -1072,7 +1238,7 @@
           btn.onclick = () => {
             activeFlavorIdx[card.id] = Number(btn.dataset.detFl);
             renderDetail();
-            if (slotCtx) renderSlotSheetContent();
+            if (groupCtx && openGroupCtx) renderGroupSheetContent(true);
             else if (activeMode === "catalog") renderCatalogMain();
           };
         });
@@ -1097,9 +1263,12 @@
       const total = items.reduce((acc, it) => acc + getItemUnitPrice(it) * it.qty, 0);
       const totalRetail = items.reduce((acc, it) => acc + it.variant.price_sale * it.qty, 0);
       const savings = totalRetail - total;
+      const gCount = getComboDistinctGroupCount();
 
       countLabel.textContent = totalQty
-        ? (items.length === totalQty ? `В заказе: ${totalQty} шт.` : `Позиций: ${items.length} · ${totalQty} шт.`)
+        ? (gCount > 0
+            ? `Комплекс: ${gCount} кат. · всего ${totalQty} шт.`
+            : (items.length === totalQty ? `В заказе: ${totalQty} шт.` : `Позиций: ${items.length} · ${totalQty} шт.`))
         : "Позиции не выбраны";
       totalSumEl.textContent = fmt(total);
       totalSaveEl.textContent = savings > 0 ? `Экономия в комплексе: −${fmt(savings)}` : "";
@@ -1116,20 +1285,31 @@
       const savedName = (preserveState && nameInput) ? nameInput.value : (tg?.initDataUnsafe?.user?.first_name || "");
       const savedPhone = (preserveState && phoneInput) ? phoneInput.value : "";
 
+      const gCount = getComboDistinctGroupCount();
+      const activeTier = getTierByGroupCount(gCount);
       const totalQty = items.reduce((acc, it) => acc + it.qty, 0);
       const total = items.reduce((acc, it) => acc + getItemUnitPrice(it) * it.qty, 0);
       const totalRetail = items.reduce((acc, it) => acc + it.variant.price_sale * it.qty, 0);
       const savings = totalRetail - total;
 
+      let comboHint = "";
+      if (gCount === 1) {
+        comboHint = `<p class="sheet-sub green">В комплексе 1 категория — добавьте товар ещё из 1 категории, чтобы открыть скидку <strong>до −5%</strong>.</p>`;
+      } else if (gCount >= 2) {
+        comboHint = `<p class="sheet-sub green">Уровень комплекса: <strong>${gCount} ${pluralRu(gCount, "категория", "категории", "категорий")} (${esc(activeTier.short)})</strong>.</p>`;
+      }
+
       openSheet(`
         <h2 class="sheet-title">Корзина</h2>
         <p class="sheet-sub">Проверьте позиции и количество, затем отправьте заказ на сборку или покажите экран консультанту.</p>
+        ${comboHint}
         <div>
           ${items.map(it => {
             const unitPrice = getItemUnitPrice(it);
             const lineTotal = unitPrice * it.qty;
             const lineRetail = it.variant.price_sale * it.qty;
             const isComboPriced = it.pricingMode === "combo" && unitPrice < it.variant.price_sale;
+            const discBadge = it.pricingMode === "combo" ? getComboDiscountBadge(it.variant, gCount) : "";
             return `
               <div class="summary-item">
                 <div class="summary-top">
@@ -1139,9 +1319,13 @@
                       : `<span class="prod-noimg">Нет<br>фото</span>`}
                   </div>
                   <div class="summary-info">
-                    <span class="tag-mode ${it.pricingMode}">${it.pricingMode === "combo" ? "Комплекс · онлайн" : "Каталог · базовая"}</span>
+                    <span class="tag-mode ${it.pricingMode}">
+                      ${it.pricingMode === "combo"
+                        ? (discBadge ? `Комплекс · ${esc(discBadge)}` : "Комплекс")
+                        : "Каталог · базовая"}
+                    </span>
                     <div class="summary-title"><strong>${esc(it.card.name)}</strong>${it.variant.flavor ? ` · ${esc(it.variant.flavor)}` : ""}</div>
-                    <div style="font-size:11.5px;color:#6b7280;margin-top:2px">${esc(it.label)}</div>
+                    <div style="font-size:11.5px;color:#6b7280;margin-top:2px">${esc(it.card.group)} · ${esc(it.card.brand)}</div>
                   </div>
                   <div class="summary-price">
                     <div class="summary-price-main ${isComboPriced ? "combo" : ""}">${fmt(lineTotal)}</div>
@@ -1198,7 +1382,8 @@
           const qtyStr = it.qty > 1 ? ` × ${it.qty} шт. (${fmt(u)}/шт.)` : "";
           return `• ${tag} ${it.variant.full_name}${qtyStr} — ${fmt(u * it.qty)}\n  UUID: ${it.variant.uuid}`;
         }).join("\n");
-        const text = `Новый заказ\nИмя: ${name}${phone ? "\nТел: " + phone : ""}\n\n${lines}\n\nИтого (${totalQty} шт.): ${fmt(total)}${savings > 0 ? ` (экономия в комплексе: −${fmt(savings)})` : ""}`;
+        const tierLine = gCount >= 2 ? `\nУровень комплекса: ${gCount} кат. (${activeTier.short})` : "";
+        const text = `Новый заказ\nИмя: ${name}${phone ? "\nТел: " + phone : ""}${tierLine}\n\n${lines}\n\nИтого (${totalQty} шт.): ${fmt(total)}${savings > 0 ? ` (экономия в комплексе: −${fmt(savings)})` : ""}`;
         const url = `https://t.me/${SHOP_TELEGRAM}?text=${encodeURIComponent(text)}`;
         if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
         else window.open(url, "_blank");
@@ -1214,15 +1399,6 @@
         const data = await res.json();
         catalogCards = (data.products || []).filter(c => Array.isArray(c.variants) && c.variants.length > 0);
         if (data.updated_at) updatedAtEl.textContent = "Обновлено: " + data.updated_at;
-
-        let bestProgram = PROGRAMS[0];
-        let bestCount = -1;
-        for (const r of PROGRAMS) {
-          const cnt = r.blocks.flatMap(b => b.slots).filter(s => getCardsForSlot(s.id).length > 0).length;
-          if (cnt > bestCount) { bestCount = cnt; bestProgram = r; }
-        }
-        activeProgramId = bestProgram.id;
-
         renderAll();
       } catch (err) {
         mainEl.innerHTML = `<div class="state-box">Не удалось загрузить данные склада (products.json).<br>Проверьте публикацию файла в репозитории.</div>`;
